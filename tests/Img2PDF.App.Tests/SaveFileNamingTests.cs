@@ -5,30 +5,9 @@ namespace Img2PDF.App.Tests;
 public class SaveFileNamingTests
 {
     [Fact]
-    public void ComputeDefaultFileName_UsesFolderName()
+    public void ComputeDefaultFileName_ReturnsDateStamp()
     {
-        string name = SaveFileNaming.ComputeDefaultFileName(@"C:\Users\User\OneDrive\Pictures\Scans\Receipts");
-
-        Assert.Equal("Receipts.pdf", name);
-    }
-
-    [Theory]
-    [InlineData(@"C:\Users\User\Pictures")]
-    [InlineData(@"C:\Users\User\Scans")]
-    [InlineData(@"C:\Users\User\Downloads")]
-    [InlineData(@"C:\Users\User\Desktop")]
-    [InlineData(@"C:\Users\User\Documents")]
-    public void ComputeDefaultFileName_GenericFolderName_FallsBackToDateStamp(string folderPath)
-    {
-        string name = SaveFileNaming.ComputeDefaultFileName(folderPath);
-
-        Assert.Equal($"Scan_{DateTime.Now:yyyy-MM-dd}.pdf", name);
-    }
-
-    [Fact]
-    public void ComputeDefaultFileName_NullOrEmptyFolderPath_FallsBackToDateStamp()
-    {
-        string name = SaveFileNaming.ComputeDefaultFileName(null);
+        string name = SaveFileNaming.ComputeDefaultFileName();
 
         Assert.Equal($"Scan_{DateTime.Now:yyyy-MM-dd}.pdf", name);
     }
