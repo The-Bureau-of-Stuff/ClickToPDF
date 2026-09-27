@@ -1,0 +1,64 @@
+# ClickTo: PDF — Release notes
+
+## 1.0.1 — not yet released
+
+### Fixes
+
+- **HEIC and WEBP guidance.** When an HEIC or WEBP image can't be opened, the page now says
+  exactly what is missing and links straight to it in the Microsoft Store. HEIC photos need two
+  free Microsoft components — HEIF Image Extensions and an HEVC decoder — and the message used to
+  name only one. `.heif` files are now accepted too.
+- **Add-images button no longer covers notifications.** The round **+** button used to sit over
+  the close button of the "Saved" and "Items skipped" bars. It now moves up above them while
+  they are showing.
+- **Phone photos saved sideways.** Saving before every page had finished loading could put
+  photos into the PDF without their camera rotation. Save is now unavailable until loading
+  finishes.
+- **Rotations lost while loading.** Rotating a page before it had finished loading could be
+  silently undone when it did.
+- **"Date taken" sort.** With "Date taken" as your remembered sort, pages could come out partly
+  in date-modified order, and images added to an existing set always did.
+- **Replacing an existing PDF.** Cancelling a save over an existing PDF deleted that PDF. The
+  new file is now written separately and only replaces the old one once it is complete, so
+  cancelling or a failed save leaves the original untouched.
+- **Unreadable images no longer break saving.** A page that couldn't be opened (for example,
+  HEIC without the codec) made every save fail with an unhelpful error and left an empty PDF
+  behind. Those pages are now left out, and the app tells you which ones.
+
+### Improvements
+
+- **Folder name in the window title**, so separate ClickTo: PDF windows are easy to tell apart
+  in the taskbar and Alt+Tab.
+- **Save before closing?** Closing a window with pages you haven't saved as a PDF now asks
+  whether to save, discard, or cancel.
+
+## 1.0.0 — 1 September 2026
+
+First release on the Microsoft Store.
+
+- **Right-click to combine.** Select images in File Explorer, right-click, and choose
+  **Combine to PDF**.
+- **See every page.** Pages appear as large thumbnails in a grid. Drag them into order or move
+  them with Ctrl and the arrow keys, rotate pages 90° either way, remove pages, and undo up to
+  twenty steps. Double-click a page for a full-size preview, and zoom the thumbnails between
+  small and large.
+- **Sensible starting order.** Pages arrive in natural filename order (IMG_2 before IMG_10).
+  You can instead sort by date taken or date modified, or reverse the order. Your choice is
+  remembered.
+- **Add more images** to an open set by dragging them in or using the **+** button.
+- **Output that looks right without fiddling.** A4, no margins, per-page orientation, and
+  original image quality by default. Options cover Letter or match-the-image page size, narrow
+  or standard margins, forced portrait, reduced quality (300, 200 or 150 DPI), and greyscale.
+  Images are always scaled to fit and never cropped.
+- **No quality loss.** JPEGs go into the PDF without being re-compressed, and other formats are
+  stored losslessly. Camera (EXIF) orientation is honoured.
+- **Searchable PDFs (optional).** An invisible text layer makes printed text selectable and
+  searchable. Handwriting isn't reliably recognised.
+- **Auto-deskew (optional)** straightens slightly crooked flatbed scans.
+- **Formats:** JPG, JPEG, PNG, HEIC, TIF, TIFF, BMP, WEBP and GIF.
+- **Private by design.** No account, no telemetry, no network connections of any kind. Your
+  source images are opened read-only and never changed, and the PDF contains no username or
+  folder paths.
+- **Diagnostics.** Errors are recorded in a log that stays on your PC and is never sent
+  anywhere. About › Diagnostics can copy diagnostic info, open the log folder, or start a
+  problem report by email.
