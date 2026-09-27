@@ -50,7 +50,11 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<PageItem> Pages { get; } = new();
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSave))]
     private bool _isLoading;
+
+    // Saving mid-load would snapshot pages whose EXIF rotation hasn't been applied yet.
+    public bool CanSave => !IsLoading;
 
     [ObservableProperty]
     private string? _errorMessage;
@@ -171,18 +175,6 @@ public partial class MainViewModel : ObservableObject
             {
                 Pages.Add(item);
             }
-
-            // Re-sort the whole set (existing + new) per the active sort choice, so appended
-            // images land in the right position rather than always tacking on at the end.
-            if (CurrentSortOrder != SortOrder.NameNatural)
-            {
-                List<PageItem> sorted = ComputeSortedOrder(CurrentSortOrder);
-                Pages.Clear();
-                foreach (PageItem item in sorted)
-                {
-                    Pages.Add(item);
-                }
-            }
             _suppressCollectionTracking = false;
             RenumberPages();
 
@@ -199,6 +191,23 @@ public partial class MainViewModel : ObservableObject
             });
 
             await Task.WhenAll(newItems.Select(LoadPageAsync));
+
+            // Re-sort the whole set (existing + new) per the active sort choice, so appended
+            // images land in the right position rather than always tacking on at the end. Only
+            // after loading — before it, the new items have no DateTaken to sort by. Not its own
+            // undo entry: undoing the append above already restores the pre-append order.
+            if (CurrentSortOrder != SortOrder.NameNatural)
+            {
+                List<PageItem> sorted = ComputeSortedOrder(CurrentSortOrder);
+                _suppressCollectionTracking = true;
+                Pages.Clear();
+                foreach (PageItem item in sorted)
+                {
+                    Pages.Add(item);
+                }
+                _suppressCollectionTracking = false;
+                RenumberPages();
+            }
         }
         finally
         {
@@ -206,7 +215,7 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    private void SetSkippedFiles(IReadOnlyList<string> skippedNames)
+    public void SetSkippedFiles(IReadOnlyList<string> skippedNames)
     {
         HasSkippedFiles = skippedNames.Count > 0;
         SkippedFilesMessage = HasSkippedFiles
@@ -308,8 +317,8 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        Dictionary<PageItem, int> previous = selected.ToDictionary(item => item, item => item.RotationDegrees);
-        foreach (PageItem item in selected)
+        List<PageItem> rotated = selected.ToList();
+        foreach (PageItem item in rotated)
         {
             if (clockwise)
             {
@@ -321,11 +330,21 @@ public partial class MainViewModel : ObservableObject
             }
         }
 
+        // Undo rotates back by the same step rather than restoring a remembered absolute value —
+        // a still-loading tile's EXIF rotation is added after this runs (PageItem.ApplyImageInfo),
+        // and restoring the pre-rotate value would wipe that out.
         _undoStack.Push(() =>
         {
-            foreach ((PageItem item, int degrees) in previous)
+            foreach (PageItem item in rotated)
             {
-                item.RotationDegrees = degrees;
+                if (clockwise)
+                {
+                    item.RotateCounterClockwise();
+                }
+                else
+                {
+                    item.RotateClockwise();
+                }
             }
         });
     }
@@ -428,10 +447,40 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    // Error tiles are left out: their source can't be decoded, so composing one would fail the
+    // whole save. MainWindow reports them as skipped.
+    public IReadOnlyList<PageItem> SavablePages() => Pages.Where(p => !p.HasError).ToList();
+
+    // Snapshots the pages on the calling (UI) thread, then composes on the thread pool.
     public Task SaveAsync(string outputPath, CancellationToken cancellationToken, IProgress<int>? progress = null)
     {
-        var pageSources = Pages.Select(p => new PdfPageSource(p.SourcePath, p.RotationDegrees)).ToList();
-        return PdfComposer.ComposeAsync(pageSources, outputPath, CurrentOptions, progress, cancellationToken);
+        var pageSources = SavablePages().Select(p => new PdfPageSource(p.SourcePath, p.RotationDegrees)).ToList();
+        PdfOptions options = CurrentOptions;
+        return Task.Run(() => ComposeViaTempFileAsync(pageSources, outputPath, options, progress, cancellationToken));
+    }
+
+    // Composes into a sibling temp file and only replaces outputPath once the PDF is complete, so a
+    // cancelled or failed save never touches a file the user chose to overwrite.
+    private static async Task ComposeViaTempFileAsync(
+        IReadOnlyList<PdfPageSource> pageSources,
+        string outputPath,
+        PdfOptions options,
+        IProgress<int>? progress,
+        CancellationToken cancellationToken)
+    {
+        string tempPath = $"{outputPath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await PdfComposer.ComposeAsync(pageSources, tempPath, options, progress, cancellationToken);
+            File.Move(tempPath, outputPath, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
+            }
+        }
     }
 
     private void OnPagesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -479,6 +528,13 @@ public partial class MainViewModel : ObservableObject
         try
         {
             ImageInfo info = await ImageInspector.InspectAsync(item.SourcePath);
+
+            // Applied here, on the UI thread, before any thumbnail work — so this task completing
+            // means DateTaken and the EXIF rotation are in place. Callers sort by DateTaken right
+            // after awaiting this, and Save reads RotationDegrees; previously both could run before
+            // the (later, queued) bitmap decode had got round to applying it.
+            item.ApplyImageInfo(info);
+
             byte[] thumbnailBytes = await ImageInspector.GetThumbnailAsync(item.SourcePath);
 
             _dispatcherQueue.TryEnqueue(async () =>
@@ -492,7 +548,6 @@ public partial class MainViewModel : ObservableObject
                     var bitmap = new BitmapImage();
                     await bitmap.SetSourceAsync(stream);
 
-                    item.ApplyImageInfo(info);
                     item.ThumbnailSource = bitmap;
                     item.IsLoading = false;
                 }

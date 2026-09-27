@@ -516,8 +516,16 @@ public sealed partial class MainWindow : Window
 
     private async Task SaveAsync()
     {
-        if (ViewModel.Pages.Count == 0 || _saveCts is not null)
+        if (ViewModel.Pages.Count == 0 || !ViewModel.CanSave || _saveCts is not null)
         {
+            return;
+        }
+
+        IReadOnlyList<PageItem> savablePages = ViewModel.SavablePages();
+        List<string> errorPageNames = ViewModel.Pages.Where(p => p.HasError).Select(p => p.FileName).ToList();
+        if (savablePages.Count == 0)
+        {
+            ViewModel.ErrorMessage = ResourceLoader.GetString("NothingToSaveMessage");
             return;
         }
 
@@ -547,9 +555,9 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        bool showProgress = ViewModel.Pages.Count > 10;
+        bool showProgress = savablePages.Count > 10;
         SaveProgressPanel.Visibility = showProgress ? Visibility.Visible : Visibility.Collapsed;
-        SaveProgressBar.Maximum = ViewModel.Pages.Count;
+        SaveProgressBar.Maximum = savablePages.Count;
         SaveProgressBar.Value = 0;
 
         _saveCts = new CancellationTokenSource();
@@ -557,27 +565,22 @@ public sealed partial class MainWindow : Window
 
         try
         {
-            await Task.Run(() => ViewModel.SaveAsync(file.Path, _saveCts.Token, progress));
+            await ViewModel.SaveAsync(file.Path, _saveCts.Token, progress);
             _lastSavedPath = file.Path;
             SaveSuccessInfoBar.Message = file.Name;
             SaveSuccessInfoBar.IsOpen = true;
+            if (errorPageNames.Count > 0)
+            {
+                ViewModel.SetSkippedFiles(errorPageNames);
+            }
         }
         catch (OperationCanceledException)
         {
-            // PdfDocument.Save happens once at the end, so PdfComposer itself never wrote a partial
-            // file — but FileSavePicker.PickSaveFileAsync creates an empty placeholder at the chosen
-            // path the moment the user picks a location, before we write anything. Clean that up.
-            try
-            {
-                File.Delete(file.Path);
-            }
-            catch (IOException)
-            {
-                // Best-effort — an empty leftover stub is untidy but harmless.
-            }
+            DeleteEmptySavePlaceholder(file.Path);
         }
         catch (Exception ex)
         {
+            DeleteEmptySavePlaceholder(file.Path);
             AppLog.LogError("SaveAsync", ex);
             ViewModel.ErrorMessage = ex.Message;
         }
@@ -586,6 +589,25 @@ public sealed partial class MainWindow : Window
             SaveProgressPanel.Visibility = Visibility.Collapsed;
             _saveCts.Dispose();
             _saveCts = null;
+        }
+    }
+
+    // FileSavePicker creates an empty file at a newly-chosen path the moment the user picks it, so a
+    // failed or cancelled save leaves that behind. Only an empty file is removed: a non-empty one is
+    // a PDF the user chose to overwrite, which the temp-file write never touched.
+    private static void DeleteEmptySavePlaceholder(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            if (info.Exists && info.Length == 0)
+            {
+                info.Delete();
+            }
+        }
+        catch (IOException)
+        {
+            // Best-effort — an empty leftover stub is untidy but harmless.
         }
     }
 

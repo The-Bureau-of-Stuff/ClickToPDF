@@ -27,8 +27,8 @@ public partial class PageItem : ObservableObject
     public string FileName { get; }
 
     // Cheap synchronous file-system stat, available immediately at construction — used as the
-    // "Date modified" sort key and as the fallback for "Date taken" while EXIF hasn't been read
-    // yet (ApplyImageInfo runs later, asynchronously).
+    // "Date modified" sort key and as the fallback for "Date taken" when the image has no EXIF
+    // date or couldn't be read.
     public DateTimeOffset FileModifiedUtc { get; }
 
     public DateTimeOffset? DateTaken { get; private set; }
@@ -80,7 +80,9 @@ public partial class PageItem : ObservableObject
         PixelHeight = info.PixelHeight;
         ExifOrientation = info.ExifOrientation;
         DateTaken = info.DateTaken;
-        RotationDegrees = PageLayout.NormalizeExifRotation(info.ExifOrientation);
+        // Added, not assigned: the tile is rotatable while it's still loading, and an absolute
+        // assignment here would silently discard any rotation the user made in that window.
+        RotationDegrees = (RotationDegrees + PageLayout.NormalizeExifRotation(info.ExifOrientation)) % 360;
     }
 
     public void RotateClockwise() => RotationDegrees = (RotationDegrees + 90) % 360;

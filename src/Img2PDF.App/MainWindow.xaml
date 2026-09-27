@@ -83,7 +83,11 @@
                     <TextBlock
                         VerticalAlignment="Center"
                         Text="{Binding Pages.Count, Converter={StaticResource PageCount}}"/>
-                    <Button x:Uid="SaveButton" Style="{StaticResource AccentButtonStyle}" Click="SaveButton_Click"/>
+                    <Button
+                        x:Uid="SaveButton"
+                        Style="{StaticResource AccentButtonStyle}"
+                        IsEnabled="{x:Bind ViewModel.CanSave, Mode=OneWay}"
+                        Click="SaveButton_Click"/>
                     <Button
                         x:Uid="AboutButton"
                         Style="{StaticResource IconButtonStyle}"
