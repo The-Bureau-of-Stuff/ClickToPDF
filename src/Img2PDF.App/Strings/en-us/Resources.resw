@@ -127,6 +127,15 @@
     <value>{0} item(s) skipped: {1}</value>
     <comment>{0} = count, {1} = comma-separated file names</comment>
   </data>
+  <data name="WindowTitleWithFolderFormat" xml:space="preserve">
+    <value>{0} – {1}</value>
+    <comment>{0} = folder name, {1} = app name (WindowTitle)</comment>
+  </data>
+  <data name="CloseConfirmDialog.Title" xml:space="preserve"><value>Save before closing?</value></data>
+  <data name="CloseConfirmDialog.Content" xml:space="preserve"><value>These pages haven't been saved as a PDF yet. If you close without saving, their order and rotations will be lost.</value></data>
+  <data name="CloseConfirmDialog.PrimaryButtonText" xml:space="preserve"><value>Save</value></data>
+  <data name="CloseConfirmDialog.SecondaryButtonText" xml:space="preserve"><value>Don't save</value></data>
+  <data name="CloseConfirmDialog.CloseButtonText" xml:space="preserve"><value>Cancel</value></data>
   <data name="NothingToSaveMessage" xml:space="preserve"><value>None of these images could be opened, so there is nothing to save.</value></data>
   <data name="HeicCodecMissingMessage" xml:space="preserve"><value>This HEIC photo needs two components from the Microsoft Store to open: "HEIF Image Extensions" and a separate HEVC decoder ("HEVC Video Extensions", or the free "HEVC Video Extensions from Device Manufacturer" if your PC's maker preinstalled it). Install both, then reload this file.</value></data>
   <data name="WebpCodecMissingMessage" xml:space="preserve"><value>This WEBP photo needs the "Webp Image Extensions" app from the Microsoft Store to open. Install it, then reload this file.</value></data>

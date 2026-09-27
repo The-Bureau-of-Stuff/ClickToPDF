@@ -535,6 +535,11 @@
              text is fixed (only AppVersionText is data-bound), so it's plain literal content
              rather than anything sourced from a converter or resource. -->
         <ContentDialog
+            x:Name="CloseConfirmDialog"
+            x:Uid="CloseConfirmDialog"
+            DefaultButton="Primary"/>
+
+        <ContentDialog
             x:Name="AboutDialog"
             x:Uid="AboutDialog"
             DefaultButton="Close">

@@ -33,6 +33,12 @@ public partial class MainViewModel : ObservableObject
     private static readonly ResourceLoader ResourceLoader = new();
 
     private readonly UndoStack<Action> _undoStack = new(capacity: 20);
+
+    // Bumped on every user-visible change to the page set; a save records the value it
+    // snapshotted, so edits made while that save was still running still count as unsaved.
+    private int _changeVersion;
+    private int _savedVersion;
+    private string? _folderPath;
     private readonly SemaphoreSlim _thumbnailSemaphore = new(MaxConcurrentThumbnailLoads);
     private readonly DispatcherQueue _dispatcherQueue;
 
@@ -103,7 +109,15 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private SortOrder _currentSortOrder = SortOrder.NameNatural;
 
-    public string? FolderPath { get; private set; }
+    // Observable so MainWindow can show the folder in its title, which is how two open windows
+    // are told apart in the taskbar and Alt+Tab.
+    public string? FolderPath
+    {
+        get => _folderPath;
+        private set => SetProperty(ref _folderPath, value);
+    }
+
+    public bool HasUnsavedChanges => Pages.Count > 0 && _changeVersion != _savedVersion;
 
     public static bool IsSupported(string path) =>
         SupportedExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
@@ -318,6 +332,7 @@ public partial class MainViewModel : ObservableObject
         }
 
         List<PageItem> rotated = selected.ToList();
+        _changeVersion++;
         foreach (PageItem item in rotated)
         {
             if (clockwise)
@@ -335,6 +350,7 @@ public partial class MainViewModel : ObservableObject
         // and restoring the pre-rotate value would wipe that out.
         _undoStack.Push(() =>
         {
+            _changeVersion++;
             foreach (PageItem item in rotated)
             {
                 if (clockwise)
@@ -452,11 +468,13 @@ public partial class MainViewModel : ObservableObject
     public IReadOnlyList<PageItem> SavablePages() => Pages.Where(p => !p.HasError).ToList();
 
     // Snapshots the pages on the calling (UI) thread, then composes on the thread pool.
-    public Task SaveAsync(string outputPath, CancellationToken cancellationToken, IProgress<int>? progress = null)
+    public async Task SaveAsync(string outputPath, CancellationToken cancellationToken, IProgress<int>? progress = null)
     {
         var pageSources = SavablePages().Select(p => new PdfPageSource(p.SourcePath, p.RotationDegrees)).ToList();
         PdfOptions options = CurrentOptions;
-        return Task.Run(() => ComposeViaTempFileAsync(pageSources, outputPath, options, progress, cancellationToken));
+        int snapshotVersion = _changeVersion;
+        await Task.Run(() => ComposeViaTempFileAsync(pageSources, outputPath, options, progress, cancellationToken));
+        _savedVersion = snapshotVersion;
     }
 
     // Composes into a sibling temp file and only replaces outputPath once the PDF is complete, so a
@@ -511,10 +529,11 @@ public partial class MainViewModel : ObservableObject
     // each operation's undo) — the single choke point for keeping ShowEmptyState correct, rather
     // than re-deriving it ad hoc at each call site and risking a path that forgets to (which is
     // exactly how removing every page previously left the empty state hidden with nothing to
-    // recover with).
+    // recover with). Also the choke point for HasUnsavedChanges, for the same reason.
     private void RenumberPages()
     {
         ShowEmptyState = Pages.Count == 0;
+        _changeVersion++;
 
         for (int i = 0; i < Pages.Count; i++)
         {

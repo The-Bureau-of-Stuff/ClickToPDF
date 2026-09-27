@@ -31,6 +31,7 @@ public sealed partial class MainWindow : Window
     private CancellationTokenSource? _saveCts;
     private string? _lastSavedPath;
     private PageItem? _previewItem;
+    private bool _closeConfirmed;
 
     public MainWindow(string? folderPath)
     {
@@ -77,7 +78,16 @@ public sealed partial class MainWindow : Window
         // generic default icon.
         IntPtr hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         Microsoft.UI.WindowId windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
-        Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId).SetIcon("Assets\\ClickToPdf.ico");
+        Microsoft.UI.Windowing.AppWindow appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
+        appWindow.Closing += AppWindow_Closing;
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.FolderPath))
+            {
+                Title = FormatWindowTitle(viewModel.FolderPath);
+            }
+        };
+        appWindow.SetIcon("Assets\\ClickToPdf.ico");
 
         // The native titlebar isn't part of the XAML visual tree, so it doesn't pick up the
         // client area's dark theme on its own — DWM draws it separately and defaults to light
@@ -510,15 +520,63 @@ public sealed partial class MainWindow : Window
         await Launcher.LaunchUriAsync(new Uri($"mailto:{SupportEmail}?subject={subject}"));
     }
 
+    // Folder first, so it survives the taskbar truncating a long title.
+    private static string FormatWindowTitle(string? folderPath)
+    {
+        string appTitle = ResourceLoader.GetString("WindowTitle");
+        if (folderPath is null)
+        {
+            return appTitle;
+        }
+
+        // GetFileName returns "" for a drive root such as D:\, so fall back to the path itself.
+        string folderName = Path.GetFileName(Path.TrimEndingDirectorySeparator(folderPath));
+        return string.Format(
+            ResourceLoader.GetString("WindowTitleWithFolderFormat"),
+            folderName.Length > 0 ? folderName : folderPath,
+            appTitle);
+    }
+
+    private async void AppWindow_Closing(
+        Microsoft.UI.Windowing.AppWindow sender,
+        Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
+    {
+        if (_closeConfirmed || !ViewModel.HasUnsavedChanges)
+        {
+            return;
+        }
+
+        args.Cancel = true;
+
+        // Only one ContentDialog can be open per window — ShowAsync throws if About is still up.
+        AboutDialog.Hide();
+        CloseConfirmDialog.XamlRoot = RootGrid.XamlRoot;
+        ContentDialogResult result = await CloseConfirmDialog.ShowAsync();
+
+        bool shouldClose = result switch
+        {
+            ContentDialogResult.Primary => await SaveAsync(),
+            ContentDialogResult.Secondary => true,
+            _ => false,
+        };
+
+        if (shouldClose)
+        {
+            _closeConfirmed = true;
+            Close();
+        }
+    }
+
     private async void SaveButton_Click(object sender, RoutedEventArgs e) => await SaveAsync();
 
     private void CancelSaveButton_Click(object sender, RoutedEventArgs e) => _saveCts?.Cancel();
 
-    private async Task SaveAsync()
+    // Returns true only when a PDF was actually written.
+    private async Task<bool> SaveAsync()
     {
         if (ViewModel.Pages.Count == 0 || !ViewModel.CanSave || _saveCts is not null)
         {
-            return;
+            return false;
         }
 
         IReadOnlyList<PageItem> savablePages = ViewModel.SavablePages();
@@ -526,7 +584,7 @@ public sealed partial class MainWindow : Window
         if (savablePages.Count == 0)
         {
             ViewModel.ErrorMessage = ResourceLoader.GetString("NothingToSaveMessage");
-            return;
+            return false;
         }
 
         var picker = new FileSavePicker
@@ -552,7 +610,7 @@ public sealed partial class MainWindow : Window
         StorageFile? file = await picker.PickSaveFileAsync();
         if (file is null)
         {
-            return;
+            return false;
         }
 
         bool showProgress = savablePages.Count > 10;
@@ -573,6 +631,7 @@ public sealed partial class MainWindow : Window
             {
                 ViewModel.SetSkippedFiles(errorPageNames);
             }
+            return true;
         }
         catch (OperationCanceledException)
         {
@@ -590,6 +649,8 @@ public sealed partial class MainWindow : Window
             _saveCts.Dispose();
             _saveCts = null;
         }
+
+        return false;
     }
 
     // FileSavePicker creates an empty file at a newly-chosen path the moment the user picks it, so a
