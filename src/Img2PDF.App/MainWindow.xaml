@@ -437,6 +437,25 @@
              tall the open bar was (spec regression — the user is looking at the grid when the save
              confirmation appears, and it moved under them). These overlay the content instead. -->
         <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Margin="12,8" Spacing="8">
+            <!-- Hidden on the empty state — that already has its own "Choose images…" button, this
+                 would just be a redundant second affordance for the same action. Shown once there's
+                 at least one page, so images can still be added to a set the shell extension already
+                 launched with (drag-and-drop onto RootGrid does the same, in both states).
+                 Stacked above the InfoBars rather than floating on its own so an open bar pushes it
+                 up instead of covering the bar's close button. Closed InfoBars still take Spacing
+                 (they collapse their template, not themselves), so this lands 24px from the corner. -->
+            <Button
+                x:Uid="AddMoreButton"
+                Style="{StaticResource AccentButtonStyle}"
+                Click="AddMoreButton_Click"
+                HorizontalAlignment="Right"
+                Margin="0,0,12,0"
+                Padding="14"
+                CornerRadius="24"
+                Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
+                <FontIcon Glyph="&#xE710;" FontSize="18"/>
+            </Button>
+
             <InfoBar
                 x:Name="SkippedFilesInfoBar"
                 x:Uid="SkippedFilesInfoBar"
@@ -471,23 +490,6 @@
             Margin="12,8"
             HorizontalAlignment="Left"
             VerticalAlignment="Bottom"/>
-
-        <!-- Hidden on the empty state — that already has its own "Choose images…" button, this
-             would just be a redundant second affordance for the same action. Shown once there's
-             at least one page, so images can still be added to a set the shell extension already
-             launched with (drag-and-drop onto RootGrid does the same, in both states). -->
-        <Button
-            x:Uid="AddMoreButton"
-            Style="{StaticResource AccentButtonStyle}"
-            Click="AddMoreButton_Click"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Bottom"
-            Margin="24"
-            Padding="14"
-            CornerRadius="24"
-            Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
-            <FontIcon Glyph="&#xE710;" FontSize="18"/>
-        </Button>
 
         <Grid
             x:Name="PreviewOverlay"
