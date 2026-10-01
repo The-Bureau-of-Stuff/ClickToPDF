@@ -1,6 +1,6 @@
 # ClickTo: PDF — Release notes
 
-## 1.0.1 — not yet released
+## 1.0.1 — 1 October 2026
 
 ### Fixes
 
