@@ -3,7 +3,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:Img2PDF.App.ViewModels"
-    xmlns:converters="using:Img2PDF.App.Converters">
+    xmlns:converters="using:Img2PDF.App.Converters"
+    xmlns:about="using:Bureau.Common.About">
 
     <Grid
         x:Name="RootGrid"
@@ -14,31 +15,6 @@
         <Grid.Resources>
             <converters:BoolToVisibilityConverter x:Key="BoolToVisibility"/>
             <converters:PageCountConverter x:Key="PageCount"/>
-
-            <!-- Defined here rather than in GridView.Resources: a StaticResource only resolves
-                 against its element's ancestor chain, and the preview overlay's buttons are
-                 siblings of the GridView, not descendants of it — a GridView-scoped style is
-                 invisible to them. That out-of-scope lookup doesn't fail cleanly here; it's a
-                 native crash (0xc000027b), confirmed by bisection, so this isn't just tidiness. -->
-            <Style x:Key="IconButtonStyle" TargetType="Button">
-                <Setter Property="Background" Value="Transparent"/>
-                <Setter Property="BorderThickness" Value="0"/>
-                <Setter Property="Padding" Value="6,4"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Border
-                                Background="{TemplateBinding Background}"
-                                Padding="{TemplateBinding Padding}">
-                                <ContentPresenter
-                                    Content="{TemplateBinding Content}"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"/>
-                            </Border>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
         </Grid.Resources>
 
         <Grid>
@@ -305,7 +281,7 @@
                                     <Grid Grid.Row="0">
                                         <!-- Hairline so the page doesn't butt straight against the tile background —
                                              most of the fix for dark-theme glare (brief §4). -->
-                                        <Border BorderBrush="{ThemeResource AppPageEdgeBrush}" BorderThickness="1">
+                                        <Border BorderBrush="{ThemeResource AppThumbnailEdgeBrush}" BorderThickness="1">
                                             <Image
                                                 Source="{x:Bind ThumbnailSource, Mode=OneWay}"
                                                 Stretch="Uniform"
@@ -530,38 +506,18 @@
                 Foreground="White" FontSize="14"/>
         </Grid>
 
-        <!-- MIT requires the copyright/permission notice be included with distributed copies of
-             the software; the three packages below all ship compiled into this app. Attribution
-             text is fixed (only AppVersionText is data-bound), so it's plain literal content
-             rather than anything sourced from a converter or resource. -->
         <ContentDialog
             x:Name="CloseConfirmDialog"
             x:Uid="CloseConfirmDialog"
             DefaultButton="Primary"/>
 
-        <ContentDialog
-            x:Name="AboutDialog"
-            x:Uid="AboutDialog"
-            DefaultButton="Close">
-            <ScrollViewer MaxHeight="400" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="12" Width="420">
-                    <TextBlock TextWrapping="Wrap">
-                        <Run x:Name="AppVersionText"/>
-                        <LineBreak/>
-                        <Run x:Name="AppDescriptionRun"/>
-                    </TextBlock>
-
-                    <!-- Local-only diagnostics — nothing here is ever sent anywhere (see privacy
-                         policy). Just gives a user hitting a bug something to hand to support
-                         instead of "it just closed". -->
-                    <TextBlock x:Uid="DiagnosticsHeading" FontWeight="SemiBold"/>
-                    <StackPanel Spacing="8">
-                        <Button x:Uid="CopyDiagnosticInfoButton" Style="{StaticResource AccentButtonStyle}" Click="CopyDiagnosticInfoButton_Click" HorizontalAlignment="Stretch"/>
-                        <Button x:Uid="OpenLogsFolderButton" Style="{StaticResource AccentButtonStyle}" Click="OpenLogsFolderButton_Click" HorizontalAlignment="Stretch"/>
-                        <Button x:Uid="ReportProblemButton" Style="{StaticResource AccentButtonStyle}" Click="ReportProblemButton_Click" HorizontalAlignment="Stretch"/>
-                    </StackPanel>
-
-                    <TextBlock Text="Third-party software" FontWeight="SemiBold"/>
+        <!-- Shared Bureau.Common dialog: version, cross-promotion and diagnostics come from there;
+             ProductName, Description and LogDirectoryPath are set in code-behind. -->
+        <about:AboutDialog x:Name="AboutDialog">
+            <!-- MIT requires the copyright/permission notice be included with distributed copies of
+                 the software; the three packages below all ship compiled into this app. -->
+            <about:AboutDialog.ThirdPartyNotices>
+                <StackPanel Spacing="12">
                     <TextBlock TextWrapping="Wrap" FontSize="12">
                         PDFsharp — Copyright (c) 2001-2026 empira Software GmbH, Troisdorf (Cologne Area), Germany
                         <LineBreak/>
@@ -590,7 +546,7 @@
                         OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                     </TextBlock>
                 </StackPanel>
-            </ScrollViewer>
-        </ContentDialog>
+            </about:AboutDialog.ThirdPartyNotices>
+        </about:AboutDialog>
     </Grid>
 </Window>

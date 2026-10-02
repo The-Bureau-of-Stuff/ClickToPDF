@@ -1,6 +1,6 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
+using Bureau.Common;
 using Img2PDF.App.Diagnostics;
 using Img2PDF.App.State;
 using Img2PDF.App.ViewModels;
@@ -61,7 +61,9 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         Title = ResourceLoader.GetString("WindowTitle");
-        AppDescriptionRun.Text = ResourceLoader.GetString("AppDescriptionText");
+        AboutDialog.ProductName = ResourceLoader.GetString("WindowTitle");
+        AboutDialog.Description = ResourceLoader.GetString("AppDescriptionText");
+        AboutDialog.LogDirectoryPath = AppLog.LogDirectoryPath;
         var viewModel = new MainViewModel(DispatcherQueue);
         RootGrid.DataContext = viewModel;
 
@@ -89,15 +91,7 @@ public sealed partial class MainWindow : Window
         };
         appWindow.SetIcon("Assets\\ClickToPdf.ico");
 
-        // The native titlebar isn't part of the XAML visual tree, so it doesn't pick up the
-        // client area's dark theme on its own — DWM draws it separately and defaults to light
-        // regardless of what ThemeResource the rest of the window resolves to. ActualTheme
-        // already reflects the system app-mode setting (no RequestedTheme override anywhere in
-        // this app), so mirror it into DWM explicitly, and again on ActualThemeChanged in case
-        // the user flips Windows' theme while the app is running.
-        ApplyTitleBarTheme(hwnd, RootGrid.ActualTheme == ElementTheme.Dark);
-        RootGrid.ActualThemeChanged += (sender, _) =>
-            ApplyTitleBarTheme(hwnd, ((FrameworkElement)sender).ActualTheme == ElementTheme.Dark);
+        TitleBarTheme.Follow(this, RootGrid);
 
         AppSettingsData settings = AppSettings.Load();
         ZoomSlider.Value = settings.ZoomValue;
@@ -111,22 +105,11 @@ public sealed partial class MainWindow : Window
         return viewModel;
     }
 
-    private const int DwmwaUseImmersiveDarkMode = 20;
-
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int valueSize);
-
-    private static void ApplyTitleBarTheme(IntPtr hwnd, bool useDarkMode)
-    {
-        int value = useDarkMode ? 1 : 0;
-        DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref value, sizeof(int));
-    }
-
     private void RootGrid_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key == VirtualKey.Enter)
         {
-            _ = SaveAsync();
+            _ = SaveThenOfferRatingAsync();
         }
     }
 
@@ -460,64 +443,8 @@ public sealed partial class MainWindow : Window
 
     private async void AboutButton_Click(object sender, RoutedEventArgs e)
     {
-        Version? version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
-        AppVersionText.Text = version is not null
-            ? string.Format(ResourceLoader.GetString("AppVersionFormat"), version.ToString(3))
-            : ResourceLoader.GetString("WindowTitle");
-
         AboutDialog.XamlRoot = RootGrid.XamlRoot;
         await AboutDialog.ShowAsync();
-    }
-
-    // Dedicated "Bureau of Stuff" support account, deliberately not the developer's personal
-    // address — shared across whatever future releases use the same account.
-    private const string SupportEmail = "thebureauofstuff@gmail.com";
-
-    private void CopyDiagnosticInfoButton_Click(object sender, RoutedEventArgs e)
-    {
-        var package = new DataPackage();
-        package.SetText(BuildDiagnosticInfo());
-        Clipboard.SetContent(package);
-    }
-
-    // Microsoft.UI.Xaml.dll's own assembly version does NOT track the WindowsAppSDK package
-    // version — confirmed live: this build references 2.3.1 (Img2PDF.App.csproj) but
-    // typeof(Application).Assembly.GetName().Version reports 3.0.0 regardless, a fixed number
-    // that's stayed the same across many WindowsAppSDK releases. Reporting that would actively
-    // mislead a version-specific bug report, so this is kept as a manually-updated constant
-    // instead — bump it alongside the PackageReference versions in Img2PDF.App.csproj.
-    private const string WindowsAppSdkVersion = "2.3.1";
-
-    private static string BuildDiagnosticInfo()
-    {
-        Version? appVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
-
-        return string.Join(Environment.NewLine,
-            $"ClickTo: PDF {appVersion?.ToString(3) ?? "unknown"}",
-            $"Windows {Environment.OSVersion.Version}",
-            $"WindowsAppSDK {WindowsAppSdkVersion}");
-    }
-
-    private void OpenLogsFolderButton_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            Directory.CreateDirectory(AppLog.LogDirectoryPath);
-            Process.Start(new ProcessStartInfo(AppLog.LogDirectoryPath) { UseShellExecute = true });
-        }
-        catch (Exception)
-        {
-            // Best-effort — nothing useful to recover into if Explorer itself won't launch.
-        }
-    }
-
-    private async void ReportProblemButton_Click(object sender, RoutedEventArgs e)
-    {
-        Version? appVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
-        string subject = Uri.EscapeDataString(
-            string.Format(ResourceLoader.GetString("ReportProblemMailSubject"), appVersion?.ToString(3) ?? "?"));
-
-        await Launcher.LaunchUriAsync(new Uri($"mailto:{SupportEmail}?subject={subject}"));
     }
 
     // Folder first, so it survives the taskbar truncating a long title.
@@ -567,7 +494,20 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async void SaveButton_Click(object sender, RoutedEventArgs e) => await SaveAsync();
+    private async void SaveButton_Click(object sender, RoutedEventArgs e) => await SaveThenOfferRatingAsync();
+
+    // Only a save the user asked for directly, never the save-then-close path, where a Store dialog
+    // would hold the closing window open. And only a clean one: a page that failed to decode (a
+    // missing codec included) or a file skipped at load means this session let the user down, and
+    // the Store prompt must never reach them then (Bureau.Common RatingPrompt).
+    private async Task SaveThenOfferRatingAsync()
+    {
+        bool hadProblems = ViewModel.HasSkippedFiles || ViewModel.Pages.Any(p => p.HasError);
+        if (await SaveAsync() && !hadProblems)
+        {
+            await RatingPrompt.RequestOnceAsync(this);
+        }
+    }
 
     private void CancelSaveButton_Click(object sender, RoutedEventArgs e) => _saveCts?.Cancel();
 

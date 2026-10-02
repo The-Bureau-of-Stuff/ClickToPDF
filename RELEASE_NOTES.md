@@ -1,5 +1,20 @@
 # ClickTo: PDF — Release notes
 
+## 1.0.2 — unreleased
+
+### Improvements
+
+- **More from The Bureau of Stuff.** The About box now lists our other apps, each linking to
+  its Microsoft Store page. Nothing is fetched online: the list is built into the app.
+- **Report a problem** now fills in your app version, Windows version and runtime version in
+  the email for you, and explains how to attach the log file.
+- **Rate the app.** After a save that went without a hitch, the app may ask once (and only once)
+  whether you would like to rate it in the Microsoft Store.
+
+### Fixes
+
+- **Missing heading in About.** The "Diagnostics" heading in the About box was blank.
+
 ## 1.0.1 — 1 October 2026
 
 ### Fixes
