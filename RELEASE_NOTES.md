@@ -11,9 +11,9 @@
 - **Rate the app.** After a save that went without a hitch, the app may ask once (and only once)
   whether you would like to rate it in the Microsoft Store.
 
-### Fixes
-
-- **Missing heading in About.** The "Diagnostics" heading in the About box was blank.
+- **Tidier About box.** The version sits next to the app name, the help buttons are grouped
+  under "Having trouble?", and the third-party licences fold away until you want them, so the
+  box no longer needs a scrollbar.
 
 ## 1.0.1 — 1 October 2026
 

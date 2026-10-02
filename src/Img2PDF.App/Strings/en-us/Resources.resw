@@ -95,7 +95,7 @@
   <!-- About dialog. The dialog itself and its strings (title, diagnostics, cross-promotion)
        come from Bureau.Common; this app supplies only its own description. -->
   <data name="AppDescriptionText" xml:space="preserve"><value>Combine images into a single PDF from File Explorer.</value></data>
-  <data name="UnexpectedErrorMessage" xml:space="preserve"><value>Something unexpected happened. Details were saved to a local log — see About &gt; Diagnostics.</value></data>
+  <data name="UnexpectedErrorMessage" xml:space="preserve"><value>Something unexpected happened. Details were saved to a local log — see About &gt; Having trouble?</value></data>
 
   <!-- Window title (code-behind); also the product name passed to the shared About dialog -->
   <data name="WindowTitle" xml:space="preserve"><value>ClickTo: PDF</value></data>
