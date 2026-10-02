@@ -1,5 +1,6 @@
 using System.Text;
 using Img2PDF.App.Diagnostics;
+using Img2PDF.App.State;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.ApplicationModel.Resources;
 
@@ -14,9 +15,24 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        MoveLegacyData();
         AppLog.PruneOldLogs();
         UnhandledException += OnUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnAppDomainUnhandledException;
+    }
+
+    // Best-effort: if the old folder can't be moved now (a file held open by a still-running
+    // 1.0.1 window, say), it is retried on the next launch.
+    private static void MoveLegacyData()
+    {
+        try
+        {
+            AppDataFolders.MoveLegacyDataIntoPackage();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.LogWarning("MoveLegacyData", ex.ToString());
+        }
     }
 
     // Fires on the UI thread for XAML/binding/most app-code exceptions. Handled = true keeps the

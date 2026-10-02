@@ -11,6 +11,11 @@
 - **Rate the app.** After a save that went without a hitch, the app may ask once (and only once)
   whether you would like to rate it in the Microsoft Store.
 
+- **Uninstalling now removes everything.** Settings and diagnostic logs used to be kept in a
+  folder that stayed behind after the app was uninstalled. They now live in the app's own
+  storage, which Windows removes with it. Your zoom and sort settings come across on the first
+  launch, and the old folder is deleted.
+
 - **Tidier About box.** The version sits next to the app name, the help buttons are grouped
   under "Having trouble?", and the third-party licences fold away until you want them, so the
   box no longer needs a scrollbar.

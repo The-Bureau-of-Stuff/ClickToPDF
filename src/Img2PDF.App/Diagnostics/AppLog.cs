@@ -1,3 +1,5 @@
+using Img2PDF.App.State;
+
 namespace Img2PDF.App.Diagnostics;
 
 /// <summary>
@@ -7,12 +9,7 @@ namespace Img2PDF.App.Diagnostics;
 /// </summary>
 public static class AppLog
 {
-    // Same base folder as AppSettings ("ClickTo PDF" under LocalApplicationData) and same
-    // reasoning for using Environment.SpecialFolder over Windows.Storage.ApplicationData —
-    // that throws when running unpackaged.
-    public static readonly string LogDirectoryPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "ClickTo PDF", "logs");
+    public static readonly string LogDirectoryPath = Path.Combine(AppDataFolders.LocalRoot, "logs");
 
     private const int MaxLogFilesToKeep = 14;
 

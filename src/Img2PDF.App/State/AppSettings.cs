@@ -7,13 +7,9 @@ public sealed record AppSettingsData(double ZoomValue = 200, SortOrder LastSortO
 
 public static class AppSettings
 {
-    // Environment.SpecialFolder, not Windows.Storage.ApplicationData.Current — the latter throws
-    // when the app runs unpackaged (the normal dotnet-run dev loop, see CLAUDE.md). This path
-    // still resolves correctly under MSIX's per-package folder virtualization, so one
-    // implementation covers both packaged and unpackaged execution.
-    private static readonly string DefaultFilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "ClickTo PDF", "settings.json");
+    public const string FileName = "settings.json";
+
+    private static readonly string DefaultFilePath = Path.Combine(AppDataFolders.LocalRoot, FileName);
 
     /// <summary>Best-effort: a missing or corrupt settings file returns defaults rather than throwing.</summary>
     public static AppSettingsData Load(string? filePath = null)
