@@ -2,23 +2,26 @@
 
 ## 1.0.2 — unreleased
 
-### Improvements
-
-- **More from The Bureau of Stuff.** The About box now lists our other apps, each linking to
-  its Microsoft Store page. Nothing is fetched online: the list is built into the app.
-- **Report a problem** now fills in your app version, Windows version and runtime version in
-  the email for you, and explains how to attach the log file.
-- **Rate the app.** After a save that went without a hitch, the app may ask once (and only once)
-  whether you would like to rate it in the Microsoft Store.
+### Fixes
 
 - **Uninstalling now removes everything.** Settings and diagnostic logs used to be kept in a
   folder that stayed behind after the app was uninstalled. They now live in the app's own
   storage, which Windows removes with it. Your zoom and sort settings come across on the first
   launch, and the old folder is deleted.
+- **Missing heading in the About box.** The heading above the diagnostics buttons showed as an
+  empty line. That section is now headed "Having trouble?".
 
+### Improvements
+
+- **More from The Bureau of Stuff.** The About box now lists our other apps, each linking to
+  its Microsoft Store page. Nothing is fetched online: the list is built into the app.
 - **Tidier About box.** The version sits next to the app name, the help buttons are grouped
   under "Having trouble?", and the third-party licences fold away until you want them, so the
   box no longer needs a scrollbar.
+- **Report a problem** now fills in your app version, Windows version and runtime version in
+  the email for you, and explains how to attach the log file.
+- **Rate the app.** After a save that went without a hitch, the app may ask once (and only once)
+  whether you would like to rate it in the Microsoft Store.
 
 ## 1.0.1 — 1 October 2026
 
