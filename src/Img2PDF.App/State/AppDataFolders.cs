@@ -24,20 +24,39 @@ public static class AppDataFolders
     private static readonly string LegacyRoot = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClickTo PDF");
 
+    // Where the shell extension wrote its file lists before they moved to the package's TempState.
+    private static readonly string LegacyTempRoot = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp", "Img2PDF");
+
     private static readonly bool IsPackaged = HasPackageIdentity();
 
+    // No fallback to LegacyRoot if ApplicationData.Current throws: packaged, MoveLegacyDataIntoPackage
+    // would then pass the same folder twice and delete the live settings on every launch.
     public static readonly string LocalRoot = IsPackaged ? ApplicationData.Current.LocalFolder.Path : LegacyRoot;
 
     /// <summary>
     /// For installs updated from 1.0.1 or earlier: carries the old settings into the package folder
-    /// and deletes the old folder, logs included, so that uninstalling leaves nothing behind.
-    /// Unpackaged, the old folder is still the live one, so this does nothing.
+    /// and deletes the old folder, logs included, and the shell extension's old temp folder, so that
+    /// uninstalling leaves nothing behind.
+    /// Unpackaged, both old folders are still the live ones, so this does nothing.
     /// </summary>
     public static void MoveLegacyDataIntoPackage()
     {
         if (IsPackaged)
         {
             MoveLegacyData(LegacyRoot, LocalRoot);
+            DeleteLegacyTempFolder();
+        }
+    }
+
+    // Safe to delete while Explorer is in use: the packaged shell extension now writes to
+    // TempState, so anything here is an orphan from 1.0.1 or earlier. The one exception is a dev
+    // machine that also runs the regsvr32-registered shell extension, which still writes here.
+    private static void DeleteLegacyTempFolder()
+    {
+        if (Directory.Exists(LegacyTempRoot))
+        {
+            Directory.Delete(LegacyTempRoot, recursive: true);
         }
     }
 

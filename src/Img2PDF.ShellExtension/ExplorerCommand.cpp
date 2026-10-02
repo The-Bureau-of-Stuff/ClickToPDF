@@ -174,12 +174,30 @@ namespace
         return std::filesystem::is_directory(p, ec);
     }
 
+    // Packaged, the list files go in the package's own TempState, which Windows deletes on
+    // uninstall; a plain %LOCALAPPDATA% folder is not redirected into the package and is left
+    // behind. The path is built from the package folder layout rather than asked of
+    // ApplicationData, to keep WinRT out of Explorer. Packaged, there is deliberately no fallback
+    // to the unpackaged folder: the packaged app deletes that folder at startup, before it reads
+    // the list, so a list written there would be gone by the time the app looked for it.
     std::filesystem::path GetTempDir()
     {
         wil::unique_cotaskmem_string localAppData;
         THROW_IF_FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &localAppData));
+        std::filesystem::path localAppDataPath(localAppData.get());
 
-        std::filesystem::path dir = std::filesystem::path(localAppData.get()) / L"Temp" / L"Img2PDF";
+        std::filesystem::path dir;
+        std::wstring packageFamilyName = GetPackageFamilyNameIfPackaged();
+        if (!packageFamilyName.empty())
+        {
+            dir = localAppDataPath / L"Packages" / packageFamilyName / L"TempState";
+        }
+        else
+        {
+            // The regsvr32 dev loop. Packaged 1.0.1 and earlier also wrote here.
+            dir = localAppDataPath / L"Temp" / L"Img2PDF";
+        }
+
         std::filesystem::create_directories(dir);
         return dir;
     }
@@ -201,7 +219,7 @@ namespace
         return text;
     }
 
-    // %LOCALAPPDATA%\Temp\Img2PDF\{guid}.<extension> — per spec §4.1, paths are never passed on
+    // <GetTempDir>\{guid}.<extension> — per spec §4.1, paths are never passed on
     // the command line (Explorer selections routinely blow past the ~32k char limit). Used for
     // both the supported-files list and the skipped-files list.
     std::filesystem::path WriteLinesFile(const std::vector<std::wstring>& lines, const wchar_t* extension)

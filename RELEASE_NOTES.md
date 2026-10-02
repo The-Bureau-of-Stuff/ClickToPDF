@@ -4,10 +4,10 @@
 
 ### Fixes
 
-- **Uninstalling now removes everything.** Settings and diagnostic logs used to be kept in a
-  folder that stayed behind after the app was uninstalled. They now live in the app's own
-  storage, which Windows removes with it. Your zoom and sort settings come across on the first
-  launch, and the old folder is deleted.
+- **Uninstalling now removes everything.** Settings, logs and the app's temporary files used to
+  be kept in folders that stayed behind after the app was uninstalled. They now live in the
+  app's own storage, which Windows removes with it. Your zoom and sort settings come across on
+  the first launch, and the old folders are deleted.
 - **Missing heading in the About box.** The heading above the diagnostics buttons showed as an
   empty line. That section is now headed "Having trouble?".
 
