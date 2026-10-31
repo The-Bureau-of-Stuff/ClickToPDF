@@ -397,7 +397,15 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        _ = ViewModel.AddAsync(files.Select(f => f.Path).ToList());
+        AddImages(files.Select(f => f.Path).ToList(), Array.Empty<string>());
+    }
+
+    // An add supersedes an earlier error (a failed folder launch, nothing to save), the way a fresh
+    // load cleared it before 1.0.3; a save that worked closes it too (ShowSavedMessage).
+    private void AddImages(IReadOnlyList<string> paths, IReadOnlyList<string> namesWithoutPath)
+    {
+        Messages.Close(ErrorMessageKey);
+        _ = ViewModel.AddAsync(paths, namesWithoutPath);
     }
 
     // Spec §4.2 Startup — "accept drag-and-drop of files onto the window" — extended to also
@@ -420,9 +428,11 @@ public sealed partial class MainWindow : Window
         IReadOnlyList<IStorageItem> items = await e.DataView.GetStorageItemsAsync();
         if (items.Count > 0)
         {
-            // Path is empty for an item with no file-system path; its name lets the skipped row say
-            // which one it was.
-            _ = ViewModel.AddAsync(items.Select(item => item.Path.Length > 0 ? item.Path : item.Name).ToList());
+            // Path is empty for an item with no file-system path (a phone over MTP, say). There is
+            // nothing on disk to read, so it goes to the skipped row by name.
+            AddImages(
+                items.Where(item => item.Path.Length > 0).Select(item => item.Path).ToList(),
+                items.Where(item => item.Path.Length == 0).Select(item => item.Name).ToList());
         }
     }
 

@@ -35,13 +35,7 @@ public sealed record ImagesToAdd(
 
         foreach (string path in pickedPaths)
         {
-            // A dropped item with no file-system path (a phone over MTP, say) arrives as its bare
-            // name; there is nothing on disk to read, so it is skipped by that name.
-            if (!Path.IsPathFullyQualified(path))
-            {
-                skippedNames.Add(Path.GetFileName(path));
-            }
-            else if (Directory.Exists(path))
+            if (Directory.Exists(path))
             {
                 List<string> files = FilesDirectlyIn(path);
                 List<string> images = files.Where(SupportedImages.IsSupported).ToList();

@@ -153,10 +153,11 @@ public partial class MainViewModel : ObservableObject
 
     // Picked or dropped files and folders. Onto the empty state this is the first load; onto a
     // loaded set it appends, never replaces (Bureau.Common app-conventions.md, Add button).
-    public Task AddAsync(IReadOnlyList<string> pickedPaths)
+    // namesWithoutPath are dropped items with no file-system path; they are only reported as skipped.
+    public Task AddAsync(IReadOnlyList<string> paths, IReadOnlyList<string> namesWithoutPath)
     {
-        ImagesToAdd toAdd = ImagesToAdd.From(pickedPaths, Pages.Select(p => p.SourcePath));
-        ReportSkippedFiles(toAdd.SkippedNames, toAdd.AlreadyAddedNames);
+        ImagesToAdd toAdd = ImagesToAdd.From(paths, Pages.Select(p => p.SourcePath));
+        ReportSkippedFiles(namesWithoutPath.Concat(toAdd.SkippedNames).ToList(), toAdd.AlreadyAddedNames);
         if (Pages.Count > 0)
         {
             return AppendPagesAsync(toAdd.Paths);
@@ -573,9 +574,7 @@ public partial class MainViewModel : ObservableObject
                 }
                 catch (Exception)
                 {
-                    item.HasError = true;
-                    item.IsLoading = false;
-                    HasErrorsThisSession = true;
+                    MarkLoadFailed(item, detail: null, storeLinkUri: null);
                 }
             });
         }
@@ -587,19 +586,24 @@ public partial class MainViewModel : ObservableObject
             // an unhandled exception.
             AppLog.LogWarning("LoadPageAsync", $"{item.FileName}: {ex}");
             (string detail, Uri? storeLinkUri) = DescribeLoadError(ex, item.SourcePath);
-            _dispatcherQueue.TryEnqueue(() =>
-            {
-                item.HasError = true;
-                item.ErrorDetail = detail;
-                item.ErrorStoreLinkUri = storeLinkUri;
-                item.IsLoading = false;
-                HasErrorsThisSession = true;
-            });
+            _dispatcherQueue.TryEnqueue(() => MarkLoadFailed(item, detail, storeLinkUri));
         }
         finally
         {
             _thumbnailSemaphore.Release();
         }
+    }
+
+    // The one place a page becomes an error tile, so it can't forget the rating rule: an image
+    // that couldn't be opened holds the prompt back for the session. Internal for the tests, which
+    // can't run LoadPageAsync itself: it needs a UI-thread DispatcherQueue.
+    internal void MarkLoadFailed(PageItem item, string? detail, Uri? storeLinkUri)
+    {
+        item.HasError = true;
+        item.ErrorDetail = detail;
+        item.ErrorStoreLinkUri = storeLinkUri;
+        item.IsLoading = false;
+        HasErrorsThisSession = true;
     }
 
     private static (string Message, Uri? StoreLinkUri) DescribeLoadError(Exception ex, string sourcePath)
