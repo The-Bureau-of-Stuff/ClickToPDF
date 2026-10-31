@@ -138,4 +138,120 @@
   <data name="HeicCodecMissingMessage" xml:space="preserve"><value>This HEIC photo needs two components from the Microsoft Store to open: "HEIF Image Extensions" and a separate HEVC decoder ("HEVC Video Extensions", or the free "HEVC Video Extensions from Device Manufacturer" if your PC's maker preinstalled it). Install both, then reload this file.</value></data>
   <data name="WebpCodecMissingMessage" xml:space="preserve"><value>This WEBP photo needs the "Webp Image Extensions" app from the Microsoft Store to open. Install it, then reload this file.</value></data>
   <data name="CodecMissingLinkButton.Content" xml:space="preserve"><value>Open Microsoft Store</value></data>
+
+  <!-- Help topics, listed in HelpTopicKeys.InOrder. Each is <Key>Title and <Key>Body. Bodies are
+       plain text: a blank line starts a new paragraph, and a "keys | action" line is a row of a
+       shortcut table (Bureau.Common app-conventions.md, Help). -->
+  <data name="HelpGettingStartedTitle" xml:space="preserve"><value>Getting started</value></data>
+  <data name="HelpGettingStartedBody" xml:space="preserve"><value>Select your images in File Explorer, right-click them and choose Combine to PDF. With a single image or folder selected, it reads Convert to PDF. On Windows 11 it is in the main right-click menu.
+
+The images open as pages in a grid, sorted by name. Arrange them the way you want, then choose Save.
+
+You can also select a folder: its images become the pages. Only the images directly inside it are used, not those in folders within it.
+
+To start without File Explorer, open ClickTo: PDF from the Start menu. Drop images onto the window, or use its Choose images… button.</value></data>
+  <data name="HelpFormatsTitle" xml:space="preserve"><value>Supported formats</value></data>
+  <data name="HelpFormatsBody" xml:space="preserve"><value>ClickTo: PDF reads JPG, PNG, HEIC and HEIF, TIFF, BMP, WEBP and GIF images. Other files you select or drop are skipped, and the message at the bottom of the window lists them.
+
+HEIC, HEIF and WEBP photos need free image extensions from the Microsoft Store, which many PCs don't have yet. Without them, the page shows Can't load. Click it to see what to install and to open the Microsoft Store. HEIC photos need both HEIF Image Extensions and an HEVC decoder. Once they are installed, add the image again.</value></data>
+  <data name="HelpArrangingTitle" xml:space="preserve"><value>Arranging pages</value></data>
+  <data name="HelpArrangingBody" xml:space="preserve"><value>Drag a page to move it. Each page shows its number in the top-left corner.
+
+Click a page to select it. Ctrl+click adds pages to the selection, Shift+click selects a run of pages, and Ctrl+A selects them all. The keyboard shortcuts work on every selected page at once.
+
+Each page has three buttons: preview, rotate right, and remove. Removing a page only takes it out of the PDF; the image file is never touched.
+
+Sort puts the pages in order by Name (natural), Date taken or Date modified. Name (natural) puts page 2 before page 10. Date taken uses the date the camera recorded, or the date modified when there isn't one. Reverse current turns the present order around. The sort you choose is remembered for next time.
+
+The Zoom slider makes the pages bigger or smaller. It is remembered too.</value></data>
+  <data name="HelpPreviewTitle" xml:space="preserve"><value>Preview</value></data>
+  <data name="HelpPreviewBody" xml:space="preserve"><value>Double-click a page, or choose its preview button, to see it large.
+
+Use the Left and Right arrow keys to step through the pages. The rotate button in the corner rotates the page you are looking at.
+
+Press Esc, choose the close button, or click outside the page to close the preview.</value></data>
+  <data name="HelpAddingTitle" xml:space="preserve"><value>Adding more images</value></data>
+  <data name="HelpAddingBody" xml:space="preserve"><value>Add images to the pages you already have in any of these ways:
+• Drag images or folders from File Explorer onto the window.
+• Choose the round + button at the bottom right.
+• Use the Choose images… button on an empty window.
+
+Adding never replaces what is there. New images go after the existing pages, unless you sorted by date, in which case all the pages are sorted again.
+
+An image that is already one of the pages isn't added twice; the message at the bottom says it was already added. A dropped folder adds the images directly inside it.</value></data>
+  <data name="HelpUndoTitle" xml:space="preserve"><value>Undo</value></data>
+  <data name="HelpUndoBody" xml:space="preserve"><value>Choose Undo, or press Ctrl+Z, to take back the last change. You can undo up to 20 changes.
+
+Each of these is one change, however many pages it affects: dragging a page, moving pages with Ctrl+arrow keys, rotating, removing, sorting or reversing, and adding images.
+
+Changes to the options and saving aren't undone.</value></data>
+  <data name="HelpSavingTitle" xml:space="preserve"><value>Saving</value></data>
+  <data name="HelpSavingBody" xml:space="preserve"><value>Choose Save, or press Enter, and pick where to save the PDF. The name suggested is Scan_ followed by today's date, such as Scan_2026-10-31.pdf, with a number added if that name is already taken next to your images.
+
+Save is unavailable for a moment while pages are loading, so that every page is the right way up before it goes into the PDF.
+
+A PDF of more than 10 pages shows a progress bar with Cancel. Cancelling, or a save that fails, never damages a PDF you chose to replace: it is only replaced once the new one is complete.
+
+Pages showing Can't load are left out of the PDF, and the message after saving lists them. That message also has Open and Show in folder.
+
+If you close the window with pages that haven't been saved, ClickTo: PDF asks whether to save them first.</value></data>
+  <data name="HelpSaveOptionsTitle" xml:space="preserve"><value>Save options</value></data>
+  <data name="HelpSaveOptionsBody" xml:space="preserve"><value>Choose Options, below the toolbar, to change how the PDF is made. The options start at their defaults each time the app opens.
+
+Page size: A4, Letter, or Match image, which makes each page the size of its image.
+
+Margins: None, Narrow (5 mm) or Standard (10 mm) around each image.
+
+Orientation: Auto per page turns each page to suit its image. Force portrait keeps every page upright.
+
+Quality: Original keeps JPG photos exactly as they are and adds other images without losing detail. High (300 DPI), Medium (200 DPI) and Small (150 DPI) make the PDF smaller, giving up some detail.
+
+Greyscale saves the pages in shades of grey.</value></data>
+  <data name="HelpSearchableTitle" xml:space="preserve"><value>Searchable text and Auto-deskew</value></data>
+  <data name="HelpSearchableBody" xml:space="preserve"><value>Make searchable (OCR) adds an invisible layer of text over each page, so you can search the PDF and copy its words. The page looks the same.
+
+Auto-deskew straightens pages that were scanned in slightly crooked.
+
+Both read the text with Windows' own text recognition, in your Windows language, so both make saving take longer. They need Windows' text recognition for that language to be installed. Without it, they do nothing, and there is no warning.
+
+They work on printed text only. Handwriting gives garbled text or none, and won't straighten a page.</value></data>
+  <data name="HelpShortcutsTitle" xml:space="preserve"><value>Keyboard shortcuts</value></data>
+  <data name="HelpShortcutsBody" xml:space="preserve"><value>The page shortcuts work once you have clicked a page.
+
+Pages
+Ctrl+A | Select all pages
+Ctrl+Left / Ctrl+Right | Move the selected pages one place
+R | Rotate the selected pages right
+Shift+R | Rotate the selected pages left
+Delete | Remove the selected pages from the PDF
+Ctrl+Z | Undo
+
+Preview
+Left / Right | Previous or next page
+Esc | Close the preview
+
+Anywhere
+Enter | Save
+F1 | Open Help
+
+In Help
+Esc | Close Help</value></data>
+  <data name="HelpPrivacyTitle" xml:space="preserve"><value>Privacy</value></data>
+  <data name="HelpPrivacyBody" xml:space="preserve"><value>ClickTo: PDF works entirely on your PC. It never connects to the internet, needs no account and sends no telemetry.
+
+It only reads your images. It never changes, moves or deletes them: rotating or removing a page changes the PDF, not the image.
+
+The zoom level, the last sort and the app's log files are kept on this PC and removed when you uninstall the app.</value></data>
+  <data name="HelpTroubleshootingTitle" xml:space="preserve"><value>Troubleshooting</value></data>
+  <data name="HelpTroubleshootingBody" xml:space="preserve"><value>Combine to PDF isn't in the right-click menu
+It only appears when the selection includes at least one supported image or a folder. You can always open ClickTo: PDF from the Start menu and drop images onto it.
+
+A page shows Can't load
+Click it to see why. A HEIC, HEIF or WEBP photo usually needs a free image extension from the Microsoft Store (see Supported formats). A damaged file can't be read at all. Pages that can't load are left out when you save.
+
+Make searchable or Auto-deskew made no difference
+See Searchable text and Auto-deskew: they need Windows' text recognition for your language, and printed text.
+
+Reporting a problem
+Choose About (i) at the top right, then under Having trouble? choose Open logs folder to find the log files, or Report a problem to email us. Attaching the latest log file helps.</value></data>
 </root>

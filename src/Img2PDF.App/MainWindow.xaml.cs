@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Bureau.Common;
+using Bureau.Common.Help;
 using Bureau.Common.Messages;
 using Img2PDF.App.Diagnostics;
 using Img2PDF.App.State;
@@ -80,6 +81,9 @@ public sealed partial class MainWindow : Window
         // reliable way to still receive Enter as a window-wide "Save" shortcut (spec §4.2) regardless
         // of what has focus.
         RootGrid.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(RootGrid_KeyDown), handledEventsToo: true);
+
+        // On RootGrid, so F1 also reaches Help while the preview overlay (a child of it) is open.
+        HelpKey.Attach(RootGrid, ShowHelp);
 
         // Package.appxmanifest's Square44x44Logo only covers the Start tile/pinned-shortcut
         // icon and (when packaged) the taskbar — the running window's own titlebar icon needs
@@ -441,6 +445,13 @@ public sealed partial class MainWindow : Window
         AboutDialog.XamlRoot = RootGrid.XamlRoot;
         await AboutDialog.ShowAsync();
     }
+
+    private void HelpButton_Click(object sender, RoutedEventArgs e) => ShowHelp();
+
+    private void ShowHelp() => HelpWindow.Show(
+        this,
+        ResourceLoader.GetString("WindowTitle"),
+        HelpTopics.Load(ResourceLoader.GetString, HelpTopicKeys.InOrder));
 
     // Folder first, so it survives the taskbar truncating a long title.
     private static string FormatWindowTitle(string? folderPath)

@@ -1,20 +1,13 @@
-using System.Xml.Linq;
 using Img2PDF.App.ViewModels;
 
 namespace Img2PDF.App.Tests;
 
-// Runs against the app's real English strings, read from Resources.resw as text, so a wording
-// change there that breaks the family's skipped wording fails here.
+// Runs against the app's real English strings, so a wording change in Resources.resw that breaks
+// the family's skipped wording fails here.
 public class SkippedMessageTests
 {
-    private static readonly Dictionary<string, string> Strings = XDocument
-        .Load(Path.Combine(RepoRoot.Find(), "src", "Img2PDF.App", "Strings", "en-us", "Resources.resw"))
-        .Root!
-        .Elements("data")
-        .ToDictionary(d => (string)d.Attribute("name")!, d => (string)d.Element("value")!);
-
     private static string? Compose(string[] skipped, string[] alreadyAdded) =>
-        SkippedMessage.Compose(skipped, alreadyAdded, key => Strings[key]);
+        SkippedMessage.Compose(skipped, alreadyAdded, key => AppResw.EnglishStrings[key]);
 
     [Fact]
     public void NothingSkipped_GivesNoMessage()

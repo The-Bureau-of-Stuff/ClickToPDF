@@ -5,6 +5,7 @@
     xmlns:vm="using:Img2PDF.App.ViewModels"
     xmlns:converters="using:Img2PDF.App.Converters"
     xmlns:about="using:Bureau.Common.About"
+    xmlns:help="using:Bureau.Common.Help"
     xmlns:messages="using:Bureau.Common.Messages">
 
     <Grid
@@ -65,6 +66,7 @@
                         Style="{StaticResource AccentButtonStyle}"
                         IsEnabled="{x:Bind ViewModel.CanSave, Mode=OneWay}"
                         Click="SaveButton_Click"/>
+                    <help:HelpButton Click="HelpButton_Click"/>
                     <Button
                         x:Uid="AboutButton"
                         Style="{StaticResource IconButtonStyle}"

@@ -1,5 +1,14 @@
 # ClickTo: PDF — Release notes
 
+## 1.0.3 — unreleased
+
+### Improvements
+
+- **Help.** A new **?** button beside About, or the F1 key, opens Help in its own window: how
+  to get started, arrange and save pages, every save option, searchable text, the keyboard
+  shortcuts, privacy, and what to do when something goes wrong. It is built into the app and
+  works offline. F1 works even while a page preview is open.
+
 ## 1.0.2 — unreleased
 
 ### Fixes
