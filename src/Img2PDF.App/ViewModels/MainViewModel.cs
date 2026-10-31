@@ -15,11 +15,6 @@ namespace Img2PDF.App.ViewModels;
 
 public partial class MainViewModel : ObservableObject
 {
-    // Matches the shell extension's registered file types (spec §4.1) — broader than M1's
-    // JPEG-only scope, since thumbnail decode via WIC works uniformly across all of these.
-    private static readonly string[] SupportedExtensions =
-        { ".jpg", ".jpeg", ".png", ".heic", ".heif", ".tif", ".tiff", ".bmp", ".webp", ".gif" };
-
     private const int MaxConcurrentThumbnailLoads = 4;
 
     // WIC's "no codec registered for this container" HRESULT. On a clean Windows install this is
@@ -62,17 +57,18 @@ public partial class MainViewModel : ObservableObject
     // Saving mid-load would snapshot pages whose EXIF rotation hasn't been applied yet.
     public bool CanSave => !IsLoading;
 
-    [ObservableProperty]
-    private string? _errorMessage;
+    // Events rather than observable strings, so the same message raised twice shows again after
+    // the user closed its row.
+    public event Action<string>? ErrorRaised;
 
-    // Files the shell extension's selection included but excluded as unsupported (or a folder) —
-    // GetState now shows the menu on a mixed selection instead of hiding it entirely (spec §4.1),
-    // so these are surfaced here rather than silently dropped.
-    [ObservableProperty]
-    private bool _hasSkippedFiles;
+    // Raised on every add, with empty lists when nothing was skipped this time.
+    public event Action<IReadOnlyList<string>, IReadOnlyList<string>>? SkippedFilesReported;
 
-    [ObservableProperty]
-    private string? _skippedFilesMessage;
+    // Sticky for the session: an error (failed save, nothing to save, unexpected error) or an image
+    // that couldn't be opened holds back the rating prompt even after the page is removed or a
+    // later save works. Skipping an unsupported file or an "already added" one isn't an error and
+    // doesn't count. (Decided by Gavin 2026-10-31, reversing the family rule of 2026-10-29.)
+    public bool HasErrorsThisSession { get; private set; }
 
     // Empty state (spec §4.2 Startup) — true only until either constructor is given something to
     // load. Set false immediately (before any async load starts) rather than waiting for Pages to
@@ -119,11 +115,6 @@ public partial class MainViewModel : ObservableObject
 
     public bool HasUnsavedChanges => Pages.Count > 0 && _changeVersion != _savedVersion;
 
-    public static bool IsSupported(string path) =>
-        SupportedExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
-
-    public static IReadOnlyList<string> SupportedFileTypeFilters => SupportedExtensions;
-
     public PdfOptions CurrentOptions => new(PageSize, Margins, Orientation, Quality, Greyscale, Searchable, Deskew);
 
     public async Task LoadFolderAsync(string folderPath)
@@ -133,18 +124,16 @@ public partial class MainViewModel : ObservableObject
         // Directory.EnumerateFiles validates the path eagerly (throws synchronously at the call
         // site, not lazily during enumeration) — catch it here rather than letting it escape the
         // fire-and-forget call in MainWindow's constructor, which previously crashed the app
-        // natively (0xc000027b) instead of showing ErrorMessage like every other load failure.
+        // natively (0xc000027b) instead of showing an error like every other load failure.
         List<string> paths;
         try
         {
-            paths = Directory.EnumerateFiles(folderPath)
-                .Where(p => SupportedExtensions.Contains(Path.GetExtension(p), StringComparer.OrdinalIgnoreCase))
-                .ToList();
+            paths = Directory.EnumerateFiles(folderPath).Where(SupportedImages.IsSupported).ToList();
         }
         catch (Exception ex)
         {
             AppLog.LogError("LoadFolderAsync", ex);
-            ErrorMessage = ex.Message;
+            ReportError(ex.Message);
             return;
         }
 
@@ -158,18 +147,31 @@ public partial class MainViewModel : ObservableObject
     public Task LoadFilesAsync(IReadOnlyList<string> filePaths, IReadOnlyList<string> skippedNames)
     {
         FolderPath = filePaths.Count > 0 ? Path.GetDirectoryName(filePaths[0]) : null;
-        SetSkippedFiles(skippedNames);
+        ReportSkippedFiles(skippedNames, Array.Empty<string>());
         return LoadPagesAsync(filePaths);
     }
 
-    // Adds more images to an already-loaded set — drag-and-drop or the "+" button onto a
-    // non-empty grid. Deliberately separate from LoadFilesAsync/LoadPagesAsync, which always
-    // clear the undo stack and re-load every page's thumbnail (right for a fresh load, wrong
-    // here — appending should be one undoable step on top of whatever the user has already
-    // done, and only the newly-added items need their thumbnails decoded).
-    public async Task AppendFilesAsync(IReadOnlyList<string> filePaths, IReadOnlyList<string> skippedNames)
+    // Picked or dropped files and folders. Onto the empty state this is the first load; onto a
+    // loaded set it appends, never replaces (Bureau.Common app-conventions.md, Add button).
+    public Task AddAsync(IReadOnlyList<string> pickedPaths)
     {
-        SetSkippedFiles(skippedNames);
+        ImagesToAdd toAdd = ImagesToAdd.From(pickedPaths, Pages.Select(p => p.SourcePath));
+        ReportSkippedFiles(toAdd.SkippedNames, toAdd.AlreadyAddedNames);
+        if (Pages.Count > 0)
+        {
+            return AppendPagesAsync(toAdd.Paths);
+        }
+
+        FolderPath = toAdd.Paths.Count > 0 ? Path.GetDirectoryName(toAdd.Paths[0]) : null;
+        return LoadPagesAsync(toAdd.Paths);
+    }
+
+    // Adds more images to an already-loaded set. Deliberately separate from LoadPagesAsync, which
+    // always clears the undo stack and re-loads every page's thumbnail (right for a fresh load,
+    // wrong here — appending should be one undoable step on top of whatever the user has already
+    // done, and only the newly-added items need their thumbnails decoded).
+    private async Task AppendPagesAsync(IReadOnlyList<string> filePaths)
+    {
         if (filePaths.Count == 0)
         {
             return;
@@ -229,19 +231,18 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    public void SetSkippedFiles(IReadOnlyList<string> skippedNames)
+    public void ReportSkippedFiles(IReadOnlyList<string> skippedNames, IReadOnlyList<string> alreadyAddedNames) =>
+        SkippedFilesReported?.Invoke(skippedNames, alreadyAddedNames);
+
+    public void ReportError(string message)
     {
-        HasSkippedFiles = skippedNames.Count > 0;
-        SkippedFilesMessage = HasSkippedFiles
-            ? string.Format(
-                ResourceLoader.GetString("SkippedFilesFormat"), skippedNames.Count, string.Join(", ", skippedNames))
-            : null;
+        HasErrorsThisSession = true;
+        ErrorRaised?.Invoke(message);
     }
 
     private async Task LoadPagesAsync(IEnumerable<string> paths)
     {
         IsLoading = true;
-        ErrorMessage = null;
         try
         {
             List<string> ordered = paths.OrderBy(p => p, NaturalSortComparer.Instance).ToList();
@@ -268,7 +269,7 @@ public partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             AppLog.LogError("LoadPagesAsync", ex);
-            ErrorMessage = ex.Message;
+            ReportError(ex.Message);
         }
         finally
         {
@@ -574,6 +575,7 @@ public partial class MainViewModel : ObservableObject
                 {
                     item.HasError = true;
                     item.IsLoading = false;
+                    HasErrorsThisSession = true;
                 }
             });
         }
@@ -591,6 +593,7 @@ public partial class MainViewModel : ObservableObject
                 item.ErrorDetail = detail;
                 item.ErrorStoreLinkUri = storeLinkUri;
                 item.IsLoading = false;
+                HasErrorsThisSession = true;
             });
         }
         finally

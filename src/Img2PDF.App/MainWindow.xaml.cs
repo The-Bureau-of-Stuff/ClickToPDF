@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Bureau.Common;
+using Bureau.Common.Messages;
 using Img2PDF.App.Diagnostics;
 using Img2PDF.App.State;
 using Img2PDF.App.ViewModels;
@@ -28,8 +29,12 @@ public sealed partial class MainWindow : Window
 
     private static readonly ResourceLoader ResourceLoader = new();
 
+    // Message bar keys: one per kind of message, so a second one replaces the first.
+    private const string SkippedMessageKey = "skipped";
+    private const string SavedMessageKey = "saved";
+    private const string ErrorMessageKey = "error";
+
     private CancellationTokenSource? _saveCts;
-    private string? _lastSavedPath;
     private PageItem? _previewItem;
     private bool _closeConfirmed;
 
@@ -45,8 +50,8 @@ public sealed partial class MainWindow : Window
 
     // Shell extension launch path (spec §4.1 --list handshake) — an explicit file selection
     // rather than a whole folder. skippedNames are files the shell extension's GetState/Invoke
-    // let through the selection but excluded as unsupported (or a folder) — surfaced via the
-    // warning InfoBar rather than silently dropped.
+    // let through the selection but excluded as unsupported (or a folder) — surfaced in the
+    // message bar's skipped row rather than silently dropped.
     public MainWindow(IReadOnlyList<string> filePaths, IReadOnlyList<string> skippedNames)
     {
         ViewModel = InitializeCommon();
@@ -66,6 +71,8 @@ public sealed partial class MainWindow : Window
         AboutDialog.LogDirectoryPath = AppLog.LogDirectoryPath;
         var viewModel = new MainViewModel(DispatcherQueue);
         RootGrid.DataContext = viewModel;
+        viewModel.ErrorRaised += message => Messages.Show(ErrorMessageKey, MessageSeverity.Error, message);
+        viewModel.SkippedFilesReported += ShowSkippedMessage;
 
         // handledEventsToo: true — GridViewItem marks Enter as handled internally for its own
         // selection-toggle behavior before a normal bubbled KeyDown subscription would ever see it
@@ -103,6 +110,20 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) => AppSettings.Save(new AppSettingsData(ZoomSlider.Value, viewModel.CurrentSortOrder));
 
         return viewModel;
+    }
+
+    // Each add replaces the previous add's skipped row, and a clean add closes it.
+    private void ShowSkippedMessage(IReadOnlyList<string> skippedNames, IReadOnlyList<string> alreadyAddedNames)
+    {
+        string? message = SkippedMessage.Compose(skippedNames, alreadyAddedNames, ResourceLoader.GetString);
+        if (message is null)
+        {
+            Messages.Close(SkippedMessageKey);
+        }
+        else
+        {
+            Messages.Show(SkippedMessageKey, MessageSeverity.Warning, message);
+        }
     }
 
     private void RootGrid_KeyDown(object sender, KeyRoutedEventArgs e)
@@ -363,7 +384,7 @@ public sealed partial class MainWindow : Window
     private async Task PickImagesAsync()
     {
         var picker = new FileOpenPicker { ViewMode = PickerViewMode.Thumbnail };
-        foreach (string extension in MainViewModel.SupportedFileTypeFilters)
+        foreach (string extension in SupportedImages.FileTypeFilters)
         {
             picker.FileTypeFilter.Add(extension);
         }
@@ -376,21 +397,11 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        List<string> paths = files.Select(f => f.Path).ToList();
-        if (ViewModel.Pages.Count == 0)
-        {
-            _ = ViewModel.LoadFilesAsync(paths, Array.Empty<string>());
-        }
-        else
-        {
-            _ = ViewModel.AppendFilesAsync(paths, Array.Empty<string>());
-        }
+        _ = ViewModel.AddAsync(files.Select(f => f.Path).ToList());
     }
 
     // Spec §4.2 Startup — "accept drag-and-drop of files onto the window" — extended to also
-    // accept drops onto an already-loaded set (appends via ViewModel.AppendFilesAsync, which —
-    // unlike LoadFilesAsync/LoadPagesAsync — doesn't clear the undo stack or re-load existing
-    // pages' thumbnails).
+    // accept drops onto an already-loaded set, and folders (ViewModel.AddAsync).
     private void RootGrid_DragOver(object sender, DragEventArgs e)
     {
         if (e.DataView.Contains(StandardDataFormats.StorageItems))
@@ -407,37 +418,9 @@ public sealed partial class MainWindow : Window
         }
 
         IReadOnlyList<IStorageItem> items = await e.DataView.GetStorageItemsAsync();
-        List<string> supported = new();
-        List<string> unsupported = new();
-        foreach (IStorageItem item in items)
+        if (items.Count > 0)
         {
-            if (item is not StorageFile file)
-            {
-                continue;
-            }
-
-            if (MainViewModel.IsSupported(file.Path))
-            {
-                supported.Add(file.Path);
-            }
-            else
-            {
-                unsupported.Add(file.Name);
-            }
-        }
-
-        if (supported.Count == 0 && unsupported.Count == 0)
-        {
-            return;
-        }
-
-        if (ViewModel.Pages.Count == 0)
-        {
-            _ = ViewModel.LoadFilesAsync(supported, unsupported);
-        }
-        else
-        {
-            _ = ViewModel.AppendFilesAsync(supported, unsupported);
+            _ = ViewModel.AddAsync(items.Select(item => item.Path).ToList());
         }
     }
 
@@ -497,13 +480,14 @@ public sealed partial class MainWindow : Window
     private async void SaveButton_Click(object sender, RoutedEventArgs e) => await SaveThenOfferRatingAsync();
 
     // Only a save the user asked for directly, never the save-then-close path, where a Store dialog
-    // would hold the closing window open. And only a clean one: a page that failed to decode (a
-    // missing codec included) or a file skipped at load means this session let the user down, and
-    // the Store prompt must never reach them then (Bureau.Common RatingPrompt).
+    // would hold the closing window open. And only in a session with no error: a page that failed
+    // to decode (a missing codec included) or any error means the app let the user down, and the
+    // Store prompt must never reach them then (Bureau.Common RatingPrompt). A skipped unsupported
+    // or "already added" file isn't an error and doesn't count.
     private async Task SaveThenOfferRatingAsync()
     {
-        bool hadProblems = ViewModel.HasSkippedFiles || ViewModel.Pages.Any(p => p.HasError);
-        if (await SaveAsync() && !hadProblems)
+        bool hadErrors = ViewModel.HasErrorsThisSession;
+        if (await SaveAsync() && !hadErrors)
         {
             await RatingPrompt.RequestOnceAsync(this);
         }
@@ -523,7 +507,7 @@ public sealed partial class MainWindow : Window
         List<string> errorPageNames = ViewModel.Pages.Where(p => p.HasError).Select(p => p.FileName).ToList();
         if (savablePages.Count == 0)
         {
-            ViewModel.ErrorMessage = ResourceLoader.GetString("NothingToSaveMessage");
+            ViewModel.ReportError(ResourceLoader.GetString("NothingToSaveMessage"));
             return false;
         }
 
@@ -564,12 +548,10 @@ public sealed partial class MainWindow : Window
         try
         {
             await ViewModel.SaveAsync(file.Path, _saveCts.Token, progress);
-            _lastSavedPath = file.Path;
-            SaveSuccessInfoBar.Message = file.Name;
-            SaveSuccessInfoBar.IsOpen = true;
+            ShowSavedMessage(file.Path);
             if (errorPageNames.Count > 0)
             {
-                ViewModel.SetSkippedFiles(errorPageNames);
+                ViewModel.ReportSkippedFiles(errorPageNames, Array.Empty<string>());
             }
             return true;
         }
@@ -581,7 +563,7 @@ public sealed partial class MainWindow : Window
         {
             DeleteEmptySavePlaceholder(file.Path);
             AppLog.LogError("SaveAsync", ex);
-            ViewModel.ErrorMessage = ex.Message;
+            ViewModel.ReportError(ex.Message);
         }
         finally
         {
@@ -612,20 +594,21 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OpenSavedFile_Click(object sender, RoutedEventArgs e)
+    // A save that worked supersedes an earlier error (nothing to save, a failed save), so that row
+    // closes rather than sitting beside "Saved".
+    private void ShowSavedMessage(string savedPath)
     {
-        if (_lastSavedPath is not null)
-        {
-            Process.Start(new ProcessStartInfo(_lastSavedPath) { UseShellExecute = true });
-        }
-    }
-
-    private void ShowSavedFileInFolder_Click(object sender, RoutedEventArgs e)
-    {
-        if (_lastSavedPath is not null)
-        {
-            Process.Start("explorer.exe", $"/select,\"{_lastSavedPath}\"");
-        }
+        Messages.Close(ErrorMessageKey);
+        Messages.Show(
+            SavedMessageKey,
+            MessageSeverity.Success,
+            string.Format(ResourceLoader.GetString("SavedFormat"), Path.GetFileName(savedPath)),
+            new MessageAction(
+                ResourceLoader.GetString("OpenSavedFileAction"),
+                () => Process.Start(new ProcessStartInfo(savedPath) { UseShellExecute = true })),
+            new MessageAction(
+                ResourceLoader.GetString("ShowInFolderAction"),
+                () => Process.Start("explorer.exe", $"/select,\"{savedPath}\"")));
     }
 
     private void PagesGridView_KeyDown(object sender, KeyRoutedEventArgs e)

@@ -72,11 +72,29 @@
   <data name="TileRemoveButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Remove from document</value></data>
   <data name="TileRemoveButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Remove from document</value></data>
 
-  <!-- InfoBars -->
-  <data name="SkippedFilesInfoBar.Title" xml:space="preserve"><value>Some items were skipped</value></data>
-  <data name="SaveSuccessInfoBar.Title" xml:space="preserve"><value>Saved</value></data>
-  <data name="OpenSavedFileButton.Content" xml:space="preserve"><value>Open</value></data>
-  <data name="ShowInFolderButton.Content" xml:space="preserve"><value>Show in folder</value></data>
+  <!-- Message bar rows (code-behind); rows have no titles, so each is a whole sentence -->
+  <data name="SavedFormat" xml:space="preserve">
+    <value>Saved {0}</value>
+    <comment>{0} = the saved PDF's file name</comment>
+  </data>
+  <data name="OpenSavedFileAction" xml:space="preserve"><value>Open</value></data>
+  <data name="ShowInFolderAction" xml:space="preserve"><value>Show in folder</value></data>
+  <data name="SkippedOneFormat" xml:space="preserve">
+    <value>Skipped {0}</value>
+    <comment>{0} = the one file or folder name skipped, e.g. "Skipped notes.txt"</comment>
+  </data>
+  <data name="SkippedOneAlreadyAddedFormat" xml:space="preserve">
+    <value>Skipped {0}: already added</value>
+    <comment>{0} = the one file name skipped because it is already in the set</comment>
+  </data>
+  <data name="SkippedManyFormat" xml:space="preserve">
+    <value>{0} files skipped: {1}</value>
+    <comment>{0} = count, always 2 or more; {1} = comma-separated names, duplicates written with AlreadyAddedEntryFormat</comment>
+  </data>
+  <data name="AlreadyAddedEntryFormat" xml:space="preserve">
+    <value>already added: {0}</value>
+    <comment>One entry in SkippedManyFormat's list; {0} = file name</comment>
+  </data>
 
   <!-- Floating add button -->
   <data name="AddMoreButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Add more images</value></data>
@@ -107,11 +125,6 @@
     <comment>{0} = page count, always 0 or 2+ (the "1 page" case uses PageCountSingular instead)</comment>
   </data>
 
-  <!-- ViewModel-composed messages -->
-  <data name="SkippedFilesFormat" xml:space="preserve">
-    <value>{0} item(s) skipped: {1}</value>
-    <comment>{0} = count, {1} = comma-separated file names</comment>
-  </data>
   <data name="WindowTitleWithFolderFormat" xml:space="preserve">
     <value>{0} – {1}</value>
     <comment>{0} = folder name, {1} = app name (WindowTitle)</comment>

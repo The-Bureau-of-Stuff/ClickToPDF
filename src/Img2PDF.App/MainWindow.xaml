@@ -4,7 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:Img2PDF.App.ViewModels"
     xmlns:converters="using:Img2PDF.App.Converters"
-    xmlns:about="using:Bureau.Common.About">
+    xmlns:about="using:Bureau.Common.About"
+    xmlns:messages="using:Bureau.Common.Messages">
 
     <Grid
         x:Name="RootGrid"
@@ -413,63 +414,25 @@
             </GridView>
         </Grid>
 
+        <!-- Hidden on the empty state — that already has its own "Choose images…" button, this
+             would just be a redundant second affordance for the same action. Shown once there's
+             at least one page, so images can still be added to a set the shell extension already
+             launched with (drag-and-drop onto RootGrid does the same, in both states).
+             Classic {Binding}, not x:Bind: x:Bind + Converter fails to compile when the
+             code-behind root is a Window (not FrameworkElement) — WinUI-desktop limitation. -->
+        <messages:AddButton
+            x:Uid="AddMoreButton"
+            Click="AddMoreButton_Click"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Bottom"
+            Margin="0,0,24,8"
+            KeepAbove="{x:Bind Messages}"
+            Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"/>
+
         <!-- Floating, not row-based: an Auto row here used to shift the whole grid down by however
              tall the open bar was (spec regression — the user is looking at the grid when the save
-             confirmation appears, and it moved under them). These overlay the content instead. -->
-        <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Margin="12,8" Spacing="8">
-            <!-- Hidden on the empty state — that already has its own "Choose images…" button, this
-                 would just be a redundant second affordance for the same action. Shown once there's
-                 at least one page, so images can still be added to a set the shell extension already
-                 launched with (drag-and-drop onto RootGrid does the same, in both states).
-                 Stacked above the InfoBars rather than floating on its own so an open bar pushes it
-                 up instead of covering the bar's close button. Closed InfoBars still take Spacing
-                 (they collapse their template, not themselves), so this lands 24px from the corner. -->
-            <Button
-                x:Uid="AddMoreButton"
-                Style="{StaticResource AccentButtonStyle}"
-                Click="AddMoreButton_Click"
-                HorizontalAlignment="Right"
-                Margin="0,0,12,0"
-                Padding="14"
-                CornerRadius="24"
-                Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
-                <FontIcon Glyph="&#xE710;" FontSize="18"/>
-            </Button>
-
-            <InfoBar
-                x:Name="SkippedFilesInfoBar"
-                x:Uid="SkippedFilesInfoBar"
-                Severity="Warning"
-                Message="{x:Bind ViewModel.SkippedFilesMessage, Mode=OneWay}"
-                IsOpen="{x:Bind ViewModel.HasSkippedFiles, Mode=OneWay}"
-                IsClosable="True"/>
-
-            <InfoBar
-                x:Name="SaveSuccessInfoBar"
-                x:Uid="SaveSuccessInfoBar"
-                Severity="Success"
-                IsOpen="False"
-                IsClosable="True">
-                <InfoBar.Content>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button x:Uid="OpenSavedFileButton" Click="OpenSavedFile_Click"/>
-                        <Button x:Uid="ShowInFolderButton" Click="ShowSavedFileInFolder_Click"/>
-                    </StackPanel>
-                </InfoBar.Content>
-            </InfoBar>
-        </StackPanel>
-
-        <!-- Classic {Binding}, not x:Bind: x:Bind + Converter fails to compile when the
-             code-behind root is a Window (not FrameworkElement) — WinUI-desktop limitation.
-             Floating, not row-based, for the same reason as the InfoBars above: an Auto row
-             here would shift the GridView content when an error appears. -->
-        <TextBlock
-            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-            Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
-            Visibility="{Binding ErrorMessage, Converter={StaticResource BoolToVisibility}}"
-            Margin="12,8"
-            HorizontalAlignment="Left"
-            VerticalAlignment="Bottom"/>
+             confirmation appears, and it moved under them). -->
+        <messages:MessageBar x:Name="Messages" VerticalAlignment="Bottom" Margin="12,8"/>
 
         <Grid
             x:Name="PreviewOverlay"

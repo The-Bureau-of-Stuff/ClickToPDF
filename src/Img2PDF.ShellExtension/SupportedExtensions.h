@@ -7,7 +7,7 @@
 
 namespace Img2PDF::ShellExtension
 {
-    // Must be kept in lockstep with MainViewModel.SupportedExtensions (Img2PDF.App) — this is
+    // Must be kept in lockstep with SupportedImages.SupportedExtensions (Img2PDF.App) — this is
     // the visibility gate for the context menu entry, the app's loader assumes anything it's
     // handed already passed this filter.
     inline constexpr std::array<std::wstring_view, 10> SupportedExtensions =

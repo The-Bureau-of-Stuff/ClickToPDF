@@ -128,7 +128,7 @@ namespace
         std::vector<std::wstring> skippedFileNames;
     };
 
-    // Non-recursive — matches MainViewModel.LoadFolderAsync's existing folder-launch behaviour,
+    // Non-recursive — matches MainViewModel.LoadFolderAsync and ImagesToAdd (a dropped folder),
     // so a directly-selected folder behaves the same whether opened via the shell extension or
     // the app's own folder-path launch path. Unsupported files directly inside are reported as
     // skipped, same as an unsupported file picked directly in the selection — nested
