@@ -420,7 +420,9 @@ public sealed partial class MainWindow : Window
         IReadOnlyList<IStorageItem> items = await e.DataView.GetStorageItemsAsync();
         if (items.Count > 0)
         {
-            _ = ViewModel.AddAsync(items.Select(item => item.Path).ToList());
+            // Path is empty for an item with no file-system path; its name lets the skipped row say
+            // which one it was.
+            _ = ViewModel.AddAsync(items.Select(item => item.Path.Length > 0 ? item.Path : item.Name).ToList());
         }
     }
 

@@ -92,6 +92,16 @@ public sealed class ImagesToAddTests : IDisposable
         Assert.Equal(new[] { "Documents" }, toAdd.SkippedNames);
     }
 
+    // Without the guard this would be added as a page and resolved against the working directory.
+    [Fact]
+    public void ItemWithNoFileSystemPath_IsSkippedByItsName_NotAdded()
+    {
+        ImagesToAdd toAdd = ImagesToAdd.From(new[] { "IMG_0042.jpg" }, loadedPaths: []);
+
+        Assert.Empty(toAdd.Paths);
+        Assert.Equal(new[] { "IMG_0042.jpg" }, toAdd.SkippedNames);
+    }
+
     [Fact]
     public void UnsupportedFile_IsSkippedByName()
     {
