@@ -2,15 +2,6 @@
 
 ## 1.0.3 — unreleased
 
-### Improvements
-
-- **Help.** A new **?** button beside About, or the F1 key, opens Help in its own window: how
-  to get started, arrange and save pages, every save option, searchable text, the keyboard
-  shortcuts, privacy, and what to do when something goes wrong. It is built into the app and
-  works offline. F1 works even while a page preview is open.
-
-## 1.0.2 — unreleased
-
 ### Fixes
 
 - **Uninstalling now removes everything.** Settings, logs and the app's temporary files used to
@@ -19,9 +10,23 @@
   the first launch, and the old folders are deleted.
 - **Missing heading in the About box.** The heading above the diagnostics buttons showed as an
   empty line. That section is now headed "Having trouble?".
+- **The same image added twice.** Dragging in or picking an image that was already in the set
+  added it as a second page. It is now skipped, and the message says so: "Skipped photo.jpg:
+  already added".
 
 ### Improvements
 
+- **Help.** A new **?** button beside About, or the F1 key, opens Help in its own window: how
+  to get started, arrange and save pages, every save option, searchable text, the keyboard
+  shortcuts, privacy, and what to do when something goes wrong. It is built into the app and
+  works offline. F1 works even while a page preview is open.
+- **Drop a folder to add its images.** Dragging a folder onto the window adds the images
+  directly inside it, the same way right-clicking a folder does. Its subfolders are left out.
+- **Clearer messages.** "Saved", skipped files and errors now all appear in one bar at the
+  bottom of the window, one line each, and each can be closed. Errors used to be plain red
+  text. Every skipped item is named, so nothing is left out silently, including a photo dragged
+  straight from a phone, which can't be read from there. Adding images or saving successfully
+  clears an earlier error.
 - **More from The Bureau of Stuff.** The About box now lists our other apps, each linking to
   its Microsoft Store page. Nothing is fetched online: the list is built into the app.
 - **Tidier About box.** The version sits next to the app name, the help buttons are grouped
@@ -29,8 +34,9 @@
   box no longer needs a scrollbar.
 - **Report a problem** now fills in your app version, Windows version and runtime version in
   the email for you, and explains how to attach the log file.
-- **Rate the app.** After a save that went without a hitch, the app may ask once (and only once)
-  whether you would like to rate it in the Microsoft Store.
+- **Rate the app.** After a save, the app may ask once (and only once) whether you would like to
+  rate it in the Microsoft Store. It never asks if anything has gone wrong since you opened the
+  window, such as an image that couldn't be opened or a save that failed.
 
 ## 1.0.1 — 1 October 2026
 
