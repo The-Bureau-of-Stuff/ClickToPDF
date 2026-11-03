@@ -185,6 +185,9 @@ public sealed partial class MainWindow : Window
         OptionsHeaderChevron.Glyph = _optionsExpanded ? "\uE70E" : "\uE70D";
     }
 
+    private void SortButton_Click(SplitButton sender, SplitButtonClickEventArgs args) =>
+        ApplySortAndPersist(ViewModel.CurrentSortOrder);
+
     private void SortByName_Click(object sender, RoutedEventArgs e) => ApplySortAndPersist(SortOrder.NameNatural);
 
     private void SortByDateTaken_Click(object sender, RoutedEventArgs e) => ApplySortAndPersist(SortOrder.DateTaken);

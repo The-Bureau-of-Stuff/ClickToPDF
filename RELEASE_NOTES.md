@@ -13,6 +13,8 @@
 - **The same image added twice.** Dragging in or picking an image that was already in the set
   added it as a second page. It is now skipped, and the message says so: "Skipped photo.jpg:
   already added".
+- **Clicking Sort did nothing.** Only the arrow beside it worked. Clicking Sort itself now sorts
+  again by the last order you chose, which is useful after adding more images.
 
 ### Improvements
 

@@ -19,7 +19,7 @@
   <data name="UndoButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Undo the last change</value></data>
   <data name="UndoButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Undo</value></data>
   <data name="SortButton.Content" xml:space="preserve"><value>Sort</value></data>
-  <data name="SortButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Change page order</value></data>
+  <data name="SortButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Sort again by the last order chosen. The arrow has more choices.</value></data>
   <data name="SortButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Sort</value></data>
   <data name="SortByNameItem.Text" xml:space="preserve"><value>Name (natural)</value></data>
   <data name="SortByDateTakenItem.Text" xml:space="preserve"><value>Date taken</value></data>
@@ -161,7 +161,7 @@ Click a page to select it. Ctrl+click adds pages to the selection, Shift+click s
 
 Each page has three buttons: preview, rotate right, and remove. Removing a page only takes it out of the PDF; the image file is never touched.
 
-Sort puts the pages in order by Name (natural), Date taken or Date modified. Name (natural) puts page 2 before page 10. Date taken uses the date the camera recorded, or the date modified when there isn't one. Reverse current turns the present order around. The sort you choose is remembered for next time.
+Sort puts the pages in order by Name (natural), Date taken or Date modified. Name (natural) puts page 2 before page 10. Date taken uses the date the camera recorded, or the date modified when there isn't one. Reverse current turns the present order around. The sort you choose is remembered for next time. Clicking Sort itself, rather than its arrow, sorts again by that order; until you choose one, that is Name (natural).
 
 The Zoom slider makes the pages bigger or smaller. It is remembered too.</value></data>
   <data name="HelpPreviewTitle" xml:space="preserve"><value>Preview</value></data>

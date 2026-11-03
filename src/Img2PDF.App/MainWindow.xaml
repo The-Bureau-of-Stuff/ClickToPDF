@@ -43,6 +43,7 @@
                         BorderBrush="{ThemeResource AppToolbarButtonBorderBrush}"/>
                     <SplitButton
                         x:Uid="SortButton"
+                        Click="SortButton_Click"
                         Background="{ThemeResource AppToolbarButtonBackgroundBrush}"
                         BorderBrush="{ThemeResource AppToolbarButtonBorderBrush}">
                         <SplitButton.Flyout>
