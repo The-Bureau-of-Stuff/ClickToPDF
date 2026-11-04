@@ -66,6 +66,8 @@ public class UndoAndSaveLockTests
         viewModel.ReverseOrder();
         bool? canEditDuringSave = null;
         bool? canSaveDuringSave = null;
+        bool addReachedSkippedReport = false;
+        viewModel.SkippedFilesReported += (_, _) => addReachedSkippedReport = true;
         viewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainViewModel.IsSaving) && viewModel.IsSaving)
@@ -76,6 +78,10 @@ public class UndoAndSaveLockTests
                 viewModel.RotateSelected(all, clockwise: true);
                 viewModel.MoveSelected([all[0]], 1);
                 viewModel.ApplySort(SortOrder.DateModified);
+                viewModel.ReverseOrder();
+                // A path-less name is reported as skipped before any page load, so an unguarded
+                // AddAsync shows up here without needing a dispatcher.
+                _ = viewModel.AddAsync([], ["dropped-during-save.jpg"]);
                 viewModel.Undo();
                 viewModel.RemoveSelected(all);
             }
@@ -89,6 +95,7 @@ public class UndoAndSaveLockTests
         Assert.Equal(new[] { "missing-b.jpg", "missing-a.jpg" }, Order(viewModel));
         Assert.All(viewModel.Pages, p => Assert.Equal(0, p.RotationDegrees));
         Assert.Equal(SortOrder.NameNatural, viewModel.CurrentSortOrder);
+        Assert.False(addReachedSkippedReport);
         Assert.False(viewModel.IsSaving);
         Assert.True(viewModel.CanEdit);
 

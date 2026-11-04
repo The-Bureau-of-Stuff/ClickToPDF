@@ -180,7 +180,7 @@ public partial class MainViewModel : ObservableObject
     // namesWithoutPath are dropped items with no file-system path; they are only reported as skipped.
     public Task AddAsync(IReadOnlyList<string> paths, IReadOnlyList<string> namesWithoutPath)
     {
-        if (IsSaving)
+        if (!CanEdit)
         {
             return Task.CompletedTask;
         }
@@ -291,7 +291,7 @@ public partial class MainViewModel : ObservableObject
 
     public void ApplySort(SortOrder order)
     {
-        if (IsSaving)
+        if (!CanEdit)
         {
             return;
         }
@@ -313,7 +313,7 @@ public partial class MainViewModel : ObservableObject
 
     public void ReverseOrder()
     {
-        if (IsSaving)
+        if (!CanEdit)
         {
             return;
         }
@@ -365,7 +365,7 @@ public partial class MainViewModel : ObservableObject
 
     public void RotateSelected(IReadOnlyList<PageItem> selected, bool clockwise)
     {
-        if (selected.Count == 0 || IsSaving)
+        if (selected.Count == 0 || !CanEdit)
         {
             return;
         }
@@ -406,7 +406,7 @@ public partial class MainViewModel : ObservableObject
 
     public void RemoveSelected(IReadOnlyList<PageItem> selected)
     {
-        if (IsSaving)
+        if (!CanEdit)
         {
             return;
         }
@@ -446,7 +446,7 @@ public partial class MainViewModel : ObservableObject
     // the boundary in that direction, the whole move is a no-op rather than partially shifting.
     public void MoveSelected(IReadOnlyList<PageItem> selected, int delta)
     {
-        if (delta is not (-1 or 1) || IsSaving)
+        if (delta is not (-1 or 1) || !CanEdit)
         {
             return;
         }
@@ -501,7 +501,7 @@ public partial class MainViewModel : ObservableObject
 
     public void Undo()
     {
-        if (!IsSaving && _undoStack.TryPop(out Action? action))
+        if (CanEdit && _undoStack.TryPop(out Action? action))
         {
             action?.Invoke();
         }
