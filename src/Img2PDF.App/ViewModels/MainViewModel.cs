@@ -37,10 +37,15 @@ public partial class MainViewModel : ObservableObject
     private readonly SemaphoreSlim _thumbnailSemaphore = new(MaxConcurrentThumbnailLoads);
     private readonly DispatcherQueue _dispatcherQueue;
 
-    // Set around every programmatic Pages mutation that already records its own undo entry, so
-    // OnPagesCollectionChanged doesn't double-record it. Left false only while GridView's own
-    // drag-reorder is mutating Pages directly — that's the one case this VM didn't initiate.
+    // Set around every programmatic Pages mutation, so OnPagesCollectionChanged leaves it to the
+    // caller to renumber. Left false only while GridView's own drag-reorder is mutating Pages
+    // directly — that's the one case this VM didn't initiate.
     private bool _suppressCollectionTracking;
+
+    // The order when a drag-reorder began; null when no drag is in progress.
+    private List<PageItem>? _orderBeforeDrag;
+
+    private bool _isSaving;
 
     public MainViewModel(DispatcherQueue dispatcherQueue)
     {
@@ -55,7 +60,26 @@ public partial class MainViewModel : ObservableObject
     private bool _isLoading;
 
     // Saving mid-load would snapshot pages whose EXIF rotation hasn't been applied yet.
-    public bool CanSave => !IsLoading;
+    public bool CanSave => !IsLoading && !IsSaving;
+
+    // Private setter, so only SaveAsync can lock and unlock editing.
+    public bool IsSaving
+    {
+        get => _isSaving;
+        private set
+        {
+            if (SetProperty(ref _isSaving, value))
+            {
+                OnPropertyChanged(nameof(CanSave));
+                OnPropertyChanged(nameof(CanEdit));
+            }
+        }
+    }
+
+    // While a save runs, nothing that changes the pages or options can be used (Gavin,
+    // 2026-11-04). The save works from a snapshot, so this is about not letting the window show
+    // something other than what is being written. Cancel stays usable.
+    public bool CanEdit => !IsSaving;
 
     // Events rather than observable strings, so the same message raised twice shows again after
     // the user closed its row.
@@ -156,6 +180,11 @@ public partial class MainViewModel : ObservableObject
     // namesWithoutPath are dropped items with no file-system path; they are only reported as skipped.
     public Task AddAsync(IReadOnlyList<string> paths, IReadOnlyList<string> namesWithoutPath)
     {
+        if (IsSaving)
+        {
+            return Task.CompletedTask;
+        }
+
         ImagesToAdd toAdd = ImagesToAdd.From(paths, Pages.Select(p => p.SourcePath));
         ReportSkippedFiles(namesWithoutPath.Concat(toAdd.SkippedNames).ToList(), toAdd.AlreadyAddedNames);
         if (Pages.Count > 0)
@@ -195,17 +224,7 @@ public partial class MainViewModel : ObservableObject
             _suppressCollectionTracking = false;
             RenumberPages();
 
-            _undoStack.Push(() =>
-            {
-                _suppressCollectionTracking = true;
-                Pages.Clear();
-                foreach (PageItem item in previousOrder)
-                {
-                    Pages.Add(item);
-                }
-                _suppressCollectionTracking = false;
-                RenumberPages();
-            });
+            _undoStack.Push(() => ReplacePages(previousOrder));
 
             await Task.WhenAll(newItems.Select(LoadPageAsync));
 
@@ -215,15 +234,7 @@ public partial class MainViewModel : ObservableObject
             // undo entry: undoing the append above already restores the pre-append order.
             if (CurrentSortOrder != SortOrder.NameNatural)
             {
-                List<PageItem> sorted = ComputeSortedOrder(CurrentSortOrder);
-                _suppressCollectionTracking = true;
-                Pages.Clear();
-                foreach (PageItem item in sorted)
-                {
-                    Pages.Add(item);
-                }
-                _suppressCollectionTracking = false;
-                RenumberPages();
+                ReplacePages(ComputeSortedOrder(CurrentSortOrder));
             }
         }
         finally
@@ -280,6 +291,11 @@ public partial class MainViewModel : ObservableObject
 
     public void ApplySort(SortOrder order)
     {
+        if (IsSaving)
+        {
+            return;
+        }
+
         CurrentSortOrder = order;
         ApplyOrder(ComputeSortedOrder(order));
     }
@@ -295,40 +311,61 @@ public partial class MainViewModel : ObservableObject
         return ordered.ToList();
     }
 
-    public void ReverseOrder() => ApplyOrder(Pages.Reverse().ToList());
+    public void ReverseOrder()
+    {
+        if (IsSaving)
+        {
+            return;
+        }
 
-    // Shared by ApplySort/ReverseOrder — same pattern as RemoveSelected/MoveSelected: clear and
-    // re-add under _suppressCollectionTracking so the whole reorder is one undo step, not one
-    // per moved item.
+        ApplyOrder(Pages.Reverse().ToList());
+    }
+
+    // Shared by ApplySort/ReverseOrder: the whole reorder is one undo step, not one per moved item.
     private void ApplyOrder(List<PageItem> newOrder)
     {
         List<PageItem> previous = Pages.ToList();
+        ReplacePages(newOrder);
+        _undoStack.Push(() => ReplacePages(previous));
+    }
 
+    // Clear and re-add under _suppressCollectionTracking, so OnPagesCollectionChanged doesn't
+    // renumber once per item.
+    private void ReplacePages(IReadOnlyList<PageItem> order)
+    {
         _suppressCollectionTracking = true;
         Pages.Clear();
-        foreach (PageItem item in newOrder)
+        foreach (PageItem item in order)
         {
             Pages.Add(item);
         }
         _suppressCollectionTracking = false;
         RenumberPages();
+    }
 
-        _undoStack.Push(() =>
+    // GridView's drag-reorder doesn't raise a single Move: it removes the item and inserts it
+    // again, so the old Move-only tracking never recorded a drag at all. Comparing the order before
+    // and after the whole drag makes one drag one undo step, however GridView carries it out.
+    public void StartDragReorder() => _orderBeforeDrag = Pages.ToList();
+
+    public void CompleteDragReorder()
+    {
+        if (_orderBeforeDrag is null)
         {
-            _suppressCollectionTracking = true;
-            Pages.Clear();
-            foreach (PageItem item in previous)
-            {
-                Pages.Add(item);
-            }
-            _suppressCollectionTracking = false;
-            RenumberPages();
-        });
+            return;
+        }
+
+        List<PageItem> previous = _orderBeforeDrag;
+        _orderBeforeDrag = null;
+        if (!previous.SequenceEqual(Pages))
+        {
+            _undoStack.Push(() => ReplacePages(previous));
+        }
     }
 
     public void RotateSelected(IReadOnlyList<PageItem> selected, bool clockwise)
     {
-        if (selected.Count == 0)
+        if (selected.Count == 0 || IsSaving)
         {
             return;
         }
@@ -369,6 +406,11 @@ public partial class MainViewModel : ObservableObject
 
     public void RemoveSelected(IReadOnlyList<PageItem> selected)
     {
+        if (IsSaving)
+        {
+            return;
+        }
+
         List<(PageItem Item, int Index)> removed = selected
             .Select(item => (Item: item, Index: Pages.IndexOf(item)))
             .Where(x => x.Index >= 0)
@@ -404,7 +446,7 @@ public partial class MainViewModel : ObservableObject
     // the boundary in that direction, the whole move is a no-op rather than partially shifting.
     public void MoveSelected(IReadOnlyList<PageItem> selected, int delta)
     {
-        if (delta is not (-1 or 1))
+        if (delta is not (-1 or 1) || IsSaving)
         {
             return;
         }
@@ -459,7 +501,7 @@ public partial class MainViewModel : ObservableObject
 
     public void Undo()
     {
-        if (_undoStack.TryPop(out Action? action))
+        if (!IsSaving && _undoStack.TryPop(out Action? action))
         {
             action?.Invoke();
         }
@@ -475,7 +517,15 @@ public partial class MainViewModel : ObservableObject
         var pageSources = SavablePages().Select(p => new PdfPageSource(p.SourcePath, p.RotationDegrees)).ToList();
         PdfOptions options = CurrentOptions;
         int snapshotVersion = _changeVersion;
-        await Task.Run(() => ComposeViaTempFileAsync(pageSources, outputPath, options, progress, cancellationToken));
+        IsSaving = true;
+        try
+        {
+            await Task.Run(() => ComposeViaTempFileAsync(pageSources, outputPath, options, progress, cancellationToken));
+        }
+        finally
+        {
+            IsSaving = false;
+        }
         _savedVersion = snapshotVersion;
     }
 
@@ -505,26 +555,12 @@ public partial class MainViewModel : ObservableObject
 
     private void OnPagesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (_suppressCollectionTracking)
+        // GridView's own drag-reorder mutated Pages directly. Its undo step is recorded once the
+        // drag completes (CompleteDragReorder).
+        if (!_suppressCollectionTracking)
         {
-            return;
+            RenumberPages();
         }
-
-        // GridView's own drag-reorder mutated Pages directly — record the inverse ourselves.
-        if (e.Action == NotifyCollectionChangedAction.Move)
-        {
-            int oldIndex = e.OldStartingIndex;
-            int newIndex = e.NewStartingIndex;
-            _undoStack.Push(() =>
-            {
-                _suppressCollectionTracking = true;
-                Pages.Move(newIndex, oldIndex);
-                _suppressCollectionTracking = false;
-                RenumberPages();
-            });
-        }
-
-        RenumberPages();
     }
 
     // The one place called after every single Pages mutation (load, remove, sort, reorder, and

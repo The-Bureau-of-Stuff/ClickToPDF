@@ -15,6 +15,14 @@
   already added".
 - **Clicking Sort did nothing.** Only the arrow beside it worked. Clicking Sort itself now sorts
   again by the last order you chose, which is useful after adding more images.
+- **Ctrl+Z only worked with a page selected.** After clicking a button or an option, Ctrl+Z did
+  nothing. It now undoes wherever you are in the window.
+- **Dragging a page couldn't be undone.** Undo skipped over a drag and took back the change
+  before it. Each drag is now one undo step.
+- **Changes during a save.** Pages and options could still be changed while a PDF was being
+  saved, so the window could end up showing something other than what was saved. Save, Undo,
+  Sort, adding, rotating, removing, dragging and the options are now unavailable until the save
+  finishes or you cancel it.
 
 ### Improvements
 
@@ -26,8 +34,7 @@
   directly inside it, the same way right-clicking a folder does. Its subfolders are left out.
 - **Clearer messages.** "Saved", skipped files and errors now all appear in one bar at the
   bottom of the window, one line each, and each can be closed. Errors used to be plain red
-  text. Every skipped item is named, so nothing is left out silently, including a photo dragged
-  straight from a phone, which can't be read from there. Adding images or saving successfully
+  text. Every skipped item is named, so nothing is left out silently. Adding images or saving successfully
   clears an earlier error.
 - **More from The Bureau of Stuff.** The About box now lists our other apps, each linking to
   its Microsoft Store page. Nothing is fetched online: the list is built into the app.

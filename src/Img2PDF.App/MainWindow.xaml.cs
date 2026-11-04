@@ -79,7 +79,8 @@ public sealed partial class MainWindow : Window
         // selection-toggle behavior before a normal bubbled KeyDown subscription would ever see it
         // (a KeyboardAccelerator on the Save button didn't intercept it either). This is the only
         // reliable way to still receive Enter as a window-wide "Save" shortcut (spec §4.2) regardless
-        // of what has focus.
+        // of what has focus. Ctrl+Z is here too: in PagesGridView_KeyDown it only worked with focus
+        // on a page, so it did nothing just after clicking Undo, Sort or an option.
         RootGrid.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(RootGrid_KeyDown), handledEventsToo: true);
 
         // On RootGrid, so F1 also reaches Help while the preview overlay (a child of it) is open.
@@ -136,7 +137,21 @@ public sealed partial class MainWindow : Window
         {
             _ = SaveThenOfferRatingAsync();
         }
+        else if (e.Key == VirtualKey.Z && IsCtrlDown() && e.OriginalSource is not TextBox)
+        {
+            ViewModel.Undo();
+            e.Handled = true;
+        }
     }
+
+    private static bool IsCtrlDown() =>
+        InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(CoreVirtualKeyStates.Down);
+
+    private void PagesGridView_DragItemsStarting(object sender, DragItemsStartingEventArgs e) =>
+        ViewModel.StartDragReorder();
+
+    private void PagesGridView_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args) =>
+        ViewModel.CompleteDragReorder();
 
     // Source of truth stays GridView.SelectedItems; this just mirrors it onto each PageItem so
     // the DataTemplate can draw its own selection highlight (see MainWindow.xaml's ChromePill
@@ -419,7 +434,7 @@ public sealed partial class MainWindow : Window
     // accept drops onto an already-loaded set, and folders (ViewModel.AddAsync).
     private void RootGrid_DragOver(object sender, DragEventArgs e)
     {
-        if (e.DataView.Contains(StandardDataFormats.StorageItems))
+        if (e.DataView.Contains(StandardDataFormats.StorageItems) && ViewModel.CanEdit)
         {
             e.AcceptedOperation = DataPackageOperation.Copy;
         }
@@ -639,8 +654,7 @@ public sealed partial class MainWindow : Window
 
     private void PagesGridView_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        bool ctrl = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control)
-            .HasFlag(CoreVirtualKeyStates.Down);
+        bool ctrl = IsCtrlDown();
         bool shift = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift)
             .HasFlag(CoreVirtualKeyStates.Down);
 
@@ -680,11 +694,6 @@ public sealed partial class MainWindow : Window
 
             case VirtualKey.Delete:
                 ViewModel.RemoveSelected(selected);
-                e.Handled = true;
-                break;
-
-            case VirtualKey.Z when ctrl:
-                ViewModel.Undo();
                 e.Handled = true;
                 break;
 

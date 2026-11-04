@@ -39,11 +39,13 @@
                     <Button
                         x:Uid="UndoButton"
                         Click="UndoButton_Click"
+                        IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
                         Background="{ThemeResource AppToolbarButtonBackgroundBrush}"
                         BorderBrush="{ThemeResource AppToolbarButtonBorderBrush}"/>
                     <SplitButton
                         x:Uid="SortButton"
                         Click="SortButton_Click"
+                        IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
                         Background="{ThemeResource AppToolbarButtonBackgroundBrush}"
                         BorderBrush="{ThemeResource AppToolbarButtonBorderBrush}">
                         <SplitButton.Flyout>
@@ -118,7 +120,7 @@
                         <StackPanel Orientation="Horizontal" Spacing="16">
                             <StackPanel Spacing="4">
                                 <TextBlock x:Uid="PageSizeLabel"/>
-                                <ComboBox x:Name="PageSizeCombo" SelectedIndex="0" SelectionChanged="PageSizeCombo_SelectionChanged">
+                                <ComboBox x:Name="PageSizeCombo" SelectedIndex="0" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" SelectionChanged="PageSizeCombo_SelectionChanged">
                                     <ComboBoxItem x:Uid="PageSizeA4Item" Tag="A4"/>
                                     <ComboBoxItem x:Uid="PageSizeLetterItem" Tag="Letter"/>
                                     <ComboBoxItem x:Uid="PageSizeMatchImageItem" Tag="MatchImage"/>
@@ -126,7 +128,7 @@
                             </StackPanel>
                             <StackPanel Spacing="4">
                                 <TextBlock x:Uid="MarginsLabel"/>
-                                <ComboBox x:Name="MarginsCombo" SelectedIndex="0" SelectionChanged="MarginsCombo_SelectionChanged">
+                                <ComboBox x:Name="MarginsCombo" SelectedIndex="0" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" SelectionChanged="MarginsCombo_SelectionChanged">
                                     <ComboBoxItem x:Uid="MarginsNoneItem" Tag="None"/>
                                     <ComboBoxItem x:Uid="MarginsNarrowItem" Tag="Narrow"/>
                                     <ComboBoxItem x:Uid="MarginsStandardItem" Tag="Standard"/>
@@ -134,14 +136,14 @@
                             </StackPanel>
                             <StackPanel Spacing="4">
                                 <TextBlock x:Uid="OrientationLabel"/>
-                                <ComboBox x:Name="OrientationCombo" SelectedIndex="0" SelectionChanged="OrientationCombo_SelectionChanged">
+                                <ComboBox x:Name="OrientationCombo" SelectedIndex="0" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" SelectionChanged="OrientationCombo_SelectionChanged">
                                     <ComboBoxItem x:Uid="OrientationAutoItem" Tag="Auto"/>
                                     <ComboBoxItem x:Uid="OrientationPortraitItem" Tag="ForcePortrait"/>
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel Spacing="4">
                                 <TextBlock x:Uid="QualityLabel"/>
-                                <ComboBox x:Name="QualityCombo" SelectedIndex="0" SelectionChanged="QualityCombo_SelectionChanged">
+                                <ComboBox x:Name="QualityCombo" SelectedIndex="0" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" SelectionChanged="QualityCombo_SelectionChanged">
                                     <ComboBoxItem x:Uid="QualityOriginalItem" Tag="Original"/>
                                     <ComboBoxItem x:Uid="QualityHighItem" Tag="High"/>
                                     <ComboBoxItem x:Uid="QualityMediumItem" Tag="Medium"/>
@@ -149,13 +151,18 @@
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel Spacing="4" VerticalAlignment="Bottom">
-                                <CheckBox x:Uid="GreyscaleCheckBox" IsChecked="{Binding Greyscale, Mode=TwoWay}"/>
+                                <CheckBox
+                                    x:Uid="GreyscaleCheckBox"
+                                    IsChecked="{Binding Greyscale, Mode=TwoWay}"
+                                    IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"/>
                                 <CheckBox
                                     x:Uid="SearchableCheckBox"
-                                    IsChecked="{Binding Searchable, Mode=TwoWay}"/>
+                                    IsChecked="{Binding Searchable, Mode=TwoWay}"
+                                    IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"/>
                                 <CheckBox
                                     x:Uid="DeskewCheckBox"
-                                    IsChecked="{Binding Deskew, Mode=TwoWay}"/>
+                                    IsChecked="{Binding Deskew, Mode=TwoWay}"
+                                    IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"/>
                             </StackPanel>
                         </StackPanel>
                         <!-- Static, not detected: Windows.Media.Ocr doesn't fail cleanly on
@@ -203,9 +210,11 @@
                 x:Name="PagesGridView"
                 Grid.Row="3"
                 ItemsSource="{x:Bind ViewModel.Pages}"
-                CanReorderItems="True"
+                CanReorderItems="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
                 AllowDrop="True"
-                CanDragItems="True"
+                CanDragItems="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
+                DragItemsStarting="PagesGridView_DragItemsStarting"
+                DragItemsCompleted="PagesGridView_DragItemsCompleted"
                 SelectionMode="Extended"
                 IsItemClickEnabled="False"
                 Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"
@@ -375,10 +384,12 @@
                                                 <Button x:Uid="PreviewPageButton" Style="{StaticResource IconButtonStyle}" Tag="{x:Bind}" Click="PreviewButton_Click">
                                                     <FontIcon Glyph="&#xE71E;" FontSize="14" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
                                                 </Button>
-                                                <Button x:Uid="TileRotateButton" Style="{StaticResource IconButtonStyle}" Tag="{x:Bind}" Click="RotateButton_Click">
+                                                <Button x:Uid="TileRotateButton" Style="{StaticResource IconButtonStyle}" Tag="{x:Bind}" Click="RotateButton_Click"
+                                                        IsEnabled="{Binding ElementName=RootGrid, Path=DataContext.CanEdit}">
                                                     <FontIcon Glyph="&#xE7AD;" FontSize="14" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
                                                 </Button>
-                                                <Button x:Uid="TileRemoveButton" Style="{StaticResource IconButtonStyle}" Tag="{x:Bind}" Click="RemoveButton_Click">
+                                                <Button x:Uid="TileRemoveButton" Style="{StaticResource IconButtonStyle}" Tag="{x:Bind}" Click="RemoveButton_Click"
+                                                        IsEnabled="{Binding ElementName=RootGrid, Path=DataContext.CanEdit}">
                                                     <FontIcon Glyph="&#xE711;" FontSize="14" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
                                                 </Button>
                                             </StackPanel>
@@ -426,6 +437,7 @@
         <messages:AddButton
             x:Uid="AddMoreButton"
             Click="AddMoreButton_Click"
+            IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
             HorizontalAlignment="Right"
             VerticalAlignment="Bottom"
             Margin="0,0,24,8"
@@ -462,6 +474,7 @@
                 Style="{StaticResource IconButtonStyle}"
                 HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="24"
                 Click="PreviewRotateButton_Click"
+                IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
                 Tapped="StopTappedPropagation">
                 <FontIcon Glyph="&#xE7AD;" FontSize="18" Foreground="White"/>
             </Button>

@@ -190,7 +190,7 @@ Changes to the options and saving aren't undone.</value></data>
 
 Save is unavailable for a moment while pages are loading, so that every page is the right way up before it goes into the PDF.
 
-A PDF of more than 10 pages shows a progress bar with Cancel. Cancelling, or a save that fails, never damages a PDF you chose to replace: it is only replaced once the new one is complete.
+While a save is running, the pages and options can't be changed until it finishes or is cancelled. A PDF of more than 10 pages shows a progress bar with Cancel. Cancelling, or a save that fails, never damages a PDF you chose to replace: it is only replaced once the new one is complete.
 
 Pages showing Can't load are left out of the PDF, and the message after saving lists them. That message also has Open and Show in folder.
 
@@ -224,13 +224,13 @@ Ctrl+Left / Ctrl+Right | Move the selected pages one place
 R | Rotate the selected pages right
 Shift+R | Rotate the selected pages left
 Delete | Remove the selected pages from the PDF
-Ctrl+Z | Undo
 
 Preview
 Left / Right | Previous or next page
 Esc | Close the preview
 
 Anywhere
+Ctrl+Z | Undo
 Enter | Save
 F1 | Open Help
 
