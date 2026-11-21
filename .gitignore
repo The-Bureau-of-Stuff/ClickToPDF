@@ -10,6 +10,7 @@ BundleArtifacts/
 *.msix
 *.appxsym
 *.msixsym
+*.assets.cache
 
 # Per-dev-machine signing cert — never shared/committed (see M5 plan)
 *.pfx
