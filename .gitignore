@@ -27,3 +27,11 @@ tools/out/
 # OS
 Thumbs.db
 .DS_Store
+
+# Internal files live in the private bureau-internal repo; never commit them here.
+.claude/
+CLAUDE.local.md
+docs/PROGRESS.md
+docs/store/
+docs/*
+!docs/screenshots/
