@@ -108,6 +108,13 @@ and "Windows application development" workloads. Open `ClickToPDF.sln` and run t
 `ClickToPDF.App` project directly, or build the `ClickToPDF.Package` project to produce an
 MSIX package.
 
+No signing certificate is included. Running `ClickToPDF.App` directly needs none, but to install
+a locally built MSIX package you have to generate your own: a self-signed code-signing
+certificate whose Subject matches the `Publisher` in `Package.appxmanifest`, for example
+`New-SelfSignedCertificate -Type CodeSigningCert -Subject "<Publisher>" -CertStoreLocation Cert:\CurrentUser\My`.
+Export it as `src/ClickToPDF.Package/ClickToPDF.Package_TemporaryKey.pfx` (git-ignored), and trust it by
+importing it into `LocalMachine\TrustedPeople` from an elevated prompt.
+
 ## License
 
 All rights reserved — see [LICENSE](LICENSE). The source is shared here for portfolio purposes;
