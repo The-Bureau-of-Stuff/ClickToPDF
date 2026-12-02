@@ -28,11 +28,11 @@ tools/out/
 Thumbs.db
 .DS_Store
 
-# Internal files live in the private bureau-internal repo; never commit them here.
-.claude/
+# Never commit: per-machine Claude settings, and the internal files kept in the private
+# bureau-internal repo.
+.claude/settings.local.json
 CLAUDE.local.md
 docs/PROGRESS.md
 docs/store/
 docs/*
 !docs/screenshots/
-CLAUDE.md
