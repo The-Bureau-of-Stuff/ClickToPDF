@@ -1,5 +1,9 @@
 # PageMerge — Technical Specification
 
+*The original spec, written before any code under the working title PageMerge. The app shipped
+as ClickTo: PDF on 1 September 2026. The header below is as written; the spec is still the
+authority on behaviour, and `CURRENT_APPLICATION.md` records what was built and where it differs.*
+
 **Working title:** PageMerge *(name not yet reserved — see §9)*
 **Target:** Windows 11 (22H2+), Windows 10 20H1+ as secondary
 **Distribution:** Microsoft Store, free
@@ -405,6 +409,7 @@ here so the architecture doesn't preclude them.
    the §2 non-goal "no PDF editor, viewer, splitter, or page extractor" — at that point the
    app is merging PDFs, not just combining images, which is real scope creep regardless of
    implementation cost. Only worth doing if this becomes a genuinely recurring ask post-v1.
+   **Planned for the next release (decided 2026-12-02, after ClickTo: Images shipped).**
 
 ---
 

@@ -1,5 +1,8 @@
 # UI refinement brief
 
+*Historical: written 28 July 2026, before 1.0.0, and kept as written. `CURRENT_APPLICATION.md`
+describes the app as it is now.*
+
 Implementation brief for a round of UI work on `ClickToPDF.App`, derived from a design review
 of the running app on 28 July 2026. Everything here is confined to
 `src/ClickToPDF.App/MainWindow.xaml` and its code-behind unless stated otherwise.

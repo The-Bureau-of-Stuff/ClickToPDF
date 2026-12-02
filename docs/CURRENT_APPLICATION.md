@@ -10,7 +10,8 @@ went further. Rewritten from the source on 2 October 2026.
 |---|---|
 | 1.0.0 | In the Microsoft Store since 1 September 2026 (Store ID `9NF364X93V6L`) |
 | 1.0.1 | In the Store since 1 October 2026: fixes listed in `RELEASE_NOTES.md` |
-| 1.0.2 | Built, verified as an installed Release MSIX, not yet submitted: adopts Bureau.Common (shared About dialog with cross-promotion, rating prompt, title-bar theming) |
+| 1.0.2 | Never released: held back so the About list would ship with all four apps, then folded into 1.0.3 |
+| 1.0.3 | In the Store since 21 November 2026: adopts Bureau.Common (shared About dialog with cross-promotion, rating prompt, title-bar theming, message bar, Help window), plus the fixes in `RELEASE_NOTES.md` |
 
 Version numbers live in `Directory.Build.props` and `Package.appxmanifest` and must be bumped
 together.
@@ -146,15 +147,14 @@ unrotated.
   still fits.
 - **Failure handling:** without an OCR language pack both silently do nothing; a page that
   fails OCR just gets no text layer.
-- See the `ocr_and_pdfsharp_gotchas` memory for why each of these choices was made.
 
 **Metadata:** `/Producer` is `ClickTo: PDF`, and the title is the output file name.
 
 ### Shared chrome: Bureau.Common
 
-From 1.0.2, the About dialog, "More from The Bureau of Stuff" list, Store rating prompt,
-title-bar dark mode, surface palette and `IconButtonStyle` come from the submodule; from 1.0.3,
-also the message bar, the + button and the Help window. The app
+From 1.0.3, the About dialog, "More from The Bureau of Stuff" list, Store rating prompt,
+title-bar dark mode, surface palette, `IconButtonStyle`, the message bar, the + button and the
+Help window come from the submodule. The app
 supplies its product name, description, log folder and third-party notices.
 - **Rating prompt:** it is only offered after a save the user started, with no error earlier
   in the session (`MainViewModel.HasErrorsThisSession`): a failed save, nothing to save, an
@@ -168,9 +168,9 @@ supplies its product name, description, log folder and third-party notices.
 Both live in `AppDataFolders.LocalRoot`. When packaged, that is the package's own LocalState,
 which Windows deletes on uninstall. When unpackaged (dev loop), it is the plain
 `%LOCALAPPDATA%\ClickTo PDF\`. Packaged writes to raw `%LOCALAPPDATA%` are not redirected, so
-1.0.0 and 1.0.1 left that folder behind after an uninstall. From 1.0.2 the first packaged launch
+1.0.0 and 1.0.1 left that folder behind after an uninstall. From 1.0.3 the first packaged launch
 moves the old `settings.json` across and deletes the old folder, logs included. It also deletes
-`%LOCALAPPDATA%\Temp\Img2PDF\`, where the shell extension wrote its file lists before 1.0.2.
+`%LOCALAPPDATA%\Temp\Img2PDF\`, where the shell extension wrote its file lists before 1.0.3.
 - **`settings.json`:** zoom level and last sort order. A missing or corrupt file gives defaults.
 - **`logs\yyyy-MM-dd.log`:** errors and per-file load warnings. The newest 14 files are kept.
   It is never sent anywhere; About → Open logs folder opens it.
@@ -199,7 +199,8 @@ moves the old `settings.json` across and deletes the old folder, logs included. 
 - **WIL** (MIT): in the shell extension.
 - **WinRT APIs:** `BitmapDecoder`/`BitmapEncoder` (WIC) for images, `Windows.Media.Ocr` for
   OCR.
-- **Bureau.Common** (private submodule): see above.
+- **Bureau.Common** (submodule, [public](https://github.com/The-Bureau-of-Stuff/Bureau.Common)):
+  see above.
 - **Avoided on purpose:** System.Drawing.Common and ImageSharp (spec §3.2).
 
 ## Known Issues / Constraints
@@ -208,8 +209,7 @@ moves the old `settings.json` across and deletes the old folder, logs included. 
 - **No network calls.** The app is `runFullTrust`, so a missing `internetClient` capability
   proves nothing. The guarantee is that the code contains no networking APIs.
 - **The shell extension must never throw** (it would destabilise Explorer).
-- **The rating prompt's real Store dialog** can only be confirmed once 1.0.2 is live.
 - **Backlog:** `pagemerge-spec.md` §8 is the backlog. Still open there: auto-crop, blank-page
-  detection, duplex interleave, save presets, PDF-page import. PDF import is deferred until
-  ClickTo: Images ships.
+  detection, duplex interleave, save presets, PDF-page import. PDF-page import is planned for
+  the next release.
 - **Acceptance criteria:** `pagemerge-spec.md` §7.
