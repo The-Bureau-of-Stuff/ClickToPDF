@@ -3,7 +3,7 @@
 ## Project Overview
 A single-purpose Windows utility: select image files in File Explorer, right-click
 **Combine to PDF**, reorder pages as thumbnails in a grid, save as PDF. No PDF editor,
-no OCR, no cloud — see `../bureau-internal/ClickToPDF/docs/pagemerge-spec.md` (private) for the full spec (working title
+no OCR, no cloud — see `docs/pagemerge-spec.md` for the full spec (working title
 "PageMerge" in that document).
 
 **Naming:** the codebase — repo (`The-Bureau-of-Stuff/ClickToPDF`, local
@@ -72,7 +72,7 @@ dotnet test — xunit projects under tests/ (ClickToPDF.Core.Tests, ClickToPDF.A
 ```
 
 ## Architecture
-See `../bureau-internal/ClickToPDF/docs/CURRENT_APPLICATION.md` (private) for a living summary and `../bureau-internal/ClickToPDF/docs/pagemerge-spec.md` (private)
+See `docs/CURRENT_APPLICATION.md` for a living summary and `docs/pagemerge-spec.md`
 for full detail (this is the authoritative spec — read it before starting any
 implementation work).
 
@@ -107,12 +107,12 @@ For copy-paste duplication specifically, `npx jscpd .` uses this repo's `.jscpd.
 - No telemetry, no network calls, no auto-updater. The app must work identically offline.
 - JPEG passthrough is a hard requirement for PDF output quality/size — verify PDFsharp
   is not silently re-encoding (spec §4.3).
-- Full acceptance criteria: `../bureau-internal/ClickToPDF/docs/pagemerge-spec.md` (private) §7.
+- Full acceptance criteria: `docs/pagemerge-spec.md` §7.
 - The privacy policy lives in the public `The-Bureau-of-Stuff/privacy-policies` repo (served at
-  `https://the-bureau-of-stuff.github.io/privacy-policies/ClickToPDF/privacy-policy/`), because
-  this repo is private. Edit it there, not here.
-- `docs/` is internal apart from `docs/screenshots/`: its files live in the private
-  `bureau-internal` repo under `ClickToPDF/docs/`, and `.gitignore` keeps them out of here.
+  `https://the-bureau-of-stuff.github.io/privacy-policies/ClickToPDF/privacy-policy/`), the
+  one place all the apps' policies are served from. Edit it there, not here.
+- `docs/PROGRESS.md` and `docs/store/` are not here: they live in the private `bureau-internal`
+  repo, and `.gitignore` keeps them out.
 
 ## GUI tests
 
